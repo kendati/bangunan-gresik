@@ -1,0 +1,66 @@
+import { url, icon, html, render } from '../lib/dom.js';
+import { HOTSPOT } from './types.js';
+
+const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const maxTexture = (() => { const g = document.createElement('canvas').getContext('webgl'); const n = g?.getParameter(g.MAX_TEXTURE_SIZE) || 0; g?.getExtension('WEBGL_lose_context')?.loseContext(); return n; })();
+/** Pannellum memecah gambar menjadi dua tekstur, jadi lebar 8192 butuh batas tekstur 4096. */
+const canHD = w => maxTexture >= w / 2 && !navigator.connection?.saveData && !(matchMedia('(pointer: coarse)').matches && (navigator.deviceMemory || 4) < 4);
+
+export function pannellumProvider(root, scene, { onLoad, onError, onView, onPick, startView, hd = true }) {
+  let v, layer, dead = false, spots = new Map(), picking = false, down = null, rotating = false;
+  const view = () => ({ pitch: v.getPitch(), yaw: v.getYaw(), hfov: v.getHfov() });
+
+  function mount(src, at, first) {
+    const el = document.createElement('div');
+    el.className = 'pano-layer';
+    root.append(el);
+    const nv = pannellum.viewer(el, { type: 'equirectangular', panorama: src, autoLoad: true, showControls: false, keyboardZoom: true, mouseZoom: true, minHfov: 35, maxHfov: 120, friction: .12,
+      pitch: at.pitch, yaw: at.yaw, hfov: at.hfov, crossOrigin: 'anonymous', strings: { loadingLabel: '', noPanoramaError: '', fileAccessError: '', malformedURLError: '', genericWebGLError: '' } });
+    const fail = msg => { if (dead) return; if (first) onError(msg); else { nv.destroy(); el.remove(); } };
+    nv.on('error', m => fail(m));
+    nv.on('load', () => {
+      if (dead) return;
+      const old = v, oldEl = layer;
+      if (old && !first) { const c = { pitch: old.getPitch(), yaw: old.getYaw(), hfov: old.getHfov() }; nv.lookAt(c.pitch, c.yaw, c.hfov, false); }
+      v = nv; layer = el; el.classList.add('on');
+      spots.forEach(add);
+      if (rotating) v.startAutoRotate(-2);
+      setTimeout(() => { old?.destroy(); oldEl?.remove(); }, 900);
+      if (first) {
+        onLoad();
+        if (hd && scene.panorama_sd_url && canHD(8192)) setTimeout(() => dead || mount(url(scene.panorama_url), view(), false), 600); // setelah transisi awal selesai
+      }
+    });
+    if (first) { v = nv; layer = el; }
+  }
+  function add(s) {
+    if (!v.isLoaded?.()) return;
+    v.addHotSpot({ id: s.id, pitch: s.pitch, yaw: s.yaw, cssClass: `hs hs-${s.type} ${s.cls || ''}`, createTooltipFunc: el => {
+      render(el, html`<button type="button" class="hs-btn" aria-label="${(HOTSPOT[s.type]?.[0] || 'Penanda') + ': ' + s.title}">${icon(s.icon || HOTSPOT[s.type]?.[1] || 'fa-circle')}</button><span class="hs-label" aria-hidden="true">${s.title}</span>`);
+      el.firstChild.addEventListener('click', e => { e.stopPropagation(); if (!picking) s.onClick?.(s); });
+    } });
+  }
+  const coords = e => { const [pitch, yaw] = v.mouseEventToCoords(e); return { pitch: +pitch.toFixed(2), yaw: +(((yaw + 540) % 360) - 180).toFixed(2) }; };
+  // Mode penempatan: hanya klik di tempat yang dihitung, geseran tetap memutar kamera.
+  const pd = e => { down = picking && e.isPrimary ? [e.clientX, e.clientY] : null; if (rotating && v?.isLoaded?.()) api.rotate(false); };
+  const pu = e => { if (down && Math.hypot(e.clientX - down[0], e.clientY - down[1]) < 8 && v?.isLoaded()) onPick?.(coords(e)); down = null; };
+  root.addEventListener('pointerdown', pd, true); root.addEventListener('pointerup', pu, true);
+  let last = '';
+  const tick = setInterval(() => { if (!v?.isLoaded?.()) return; const c = view(), k = c.yaw.toFixed(1) + c.pitch.toFixed(1) + c.hfov.toFixed(0); if (k !== last) { last = k; onView?.(c); } }, 120);
+
+  const api = {
+    kind: 'local_pannellum', angular: true, view,
+    setHotspots(list) { spots.forEach((_, id) => v?.removeHotSpot(id)); spots = new Map(list.map(s => [s.id, s])); spots.forEach(add); },
+    pick(b) { picking = b; root.classList.toggle('picking', b); if (b) api.rotate(false); },
+    look: (p, y, h) => v?.lookAt(p, y, h ?? v.getHfov(), reduced ? false : 900),
+    zoom: d => v?.setHfov(Math.max(35, Math.min(120, v.getHfov() + d)), 250),
+    reset: () => api.look(scene.initial_pitch, scene.initial_yaw, scene.initial_hfov),
+    rotate(b) { rotating = b; if (b) v?.startAutoRotate(-2); else v?.stopAutoRotate(); api.onRotate?.(b); },
+    get rotating() { return rotating; },
+    gyro() { if (!v?.isOrientationSupported()) return null; if (v.isOrientationActive()) { v.stopOrientation(); return false; } v.startOrientation(); return true; },
+    resize: () => v?.resize(),
+    destroy() { dead = true; clearInterval(tick); root.removeEventListener('pointerdown', pd, true); root.removeEventListener('pointerup', pu, true); try { v?.destroy(); } catch { /* belum selesai dimuat */ } root.replaceChildren(); }
+  };
+  mount(url(scene.panorama_sd_url || scene.panorama_url), startView || { pitch: scene.initial_pitch, yaw: scene.initial_yaw, hfov: scene.initial_hfov }, true);
+  return api;
+}

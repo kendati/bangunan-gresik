@@ -1,88 +1,46 @@
-# Jelajah Gresik — Virtual Tour 360 v5 (Sampling Assets)
+# Jelajah Gresik
 
-Struktur ini sudah sinkron dengan repository GitHub `Virtual-tour-gresik` dan folder `assets` yang kamu buat:
+Situs panorama 360° dan model 3D bangunan di Kabupaten Gresik. Pengunjung bisa berpindah lokasi, membuka informasi di titik tertentu, meninggalkan kenangan, dan memberi ulasan. Pengelola mengatur semuanya lewat dashboard di `/admin/`.
 
-```text
-assets/
-├── panoramas/   ← foto 360 equirectangular
-├── images/      ← foto detail / galeri
-├── videos/      ← video hotspot
-├── audio/       ← audio latar
-├── logo/        ← logo
-└── maps/        ← denah/peta
+Situs ini berupa HTML, CSS, dan modul JavaScript tanpa proses build, jadi bisa langsung dilayani GitHub Pages. Data, login, dan unggahan memakai Supabase.
+
+## Menjalankan di komputer
+
+Butuh Node.js 22 atau lebih baru.
+
+```bash
+npm install
+npm start                          # http://localhost:5173, memakai Supabase di src/config.js
+node tools/serve.mjs --lokal       # http://localhost:5174, database tiruan di memori untuk latihan
+npm test                           # uji aturan akses database dan validasi link Kuula
 ```
 
-## Sampling yang disertakan
-- 13 panorama 360 dummy/test berformat 2:1 di `assets/panoramas/`
-- 3 foto detail di `assets/images/`
-- 1 video sample di `assets/videos/`
-- 1 audio sample di `assets/audio/`
-- logo dan denah sample di `assets/logo/` dan `assets/maps/`
+Mode `--lokal` menjalankan migrasi yang sama di dalam memori. Data hilang saat server dimatikan, jadi aman untuk mencoba dashboard. Akun latihannya `admin@lokal.test`, `editor@lokal.test`, dan `warga@lokal.test`; kata sandinya ada di `tools/serve.mjs`.
 
-## Cara penggantian
-Ganti file sample dengan file asli memakai nama file yang sama agar JavaScript tidak perlu diubah. Untuk panorama asli, gunakan equirectangular 2:1.
+## Dokumentasi
 
-## Sinkronisasi kode
-`script.js` sekarang memakai path lokal `assets/...`, termasuk audio lokal dan sample hotspot foto/video. Struktur ini cocok dengan folder yang sudah kamu buat di GitHub.
+- [Memasang Supabase dan menerbitkan situs](docs/PEMASANGAN.md)
+- [Panduan pengelola](docs/PANDUAN-ADMIN.md)
+- [Status fitur dan keputusan teknis](docs/STATUS.md)
 
+## Susunan folder
 
-## v6 — Peta Leaflet + Koordinat Manual + Hotspot Manual
+| Folder | Isi |
+| --- | --- |
+| `src/pages`, `src/components` | Halaman dan komponen publik |
+| `src/viewer` | Penampil Pannellum, Kuula, dan model 3D dengan antarmuka yang sama |
+| `src/admin` | Dashboard dan Hotspot Studio |
+| `src/services` | Akses Supabase dan validasi Kuula |
+| `supabase` | Migrasi database dan data awal |
+| `assets/panoramas` | Panorama dalam versi HD, ringan, dan thumbnail |
+| `assets/data/seed.json` | Salinan statis yang dipakai bila database tidak terjangkau |
+| `legacy/script.js` | Data tur versi lama, sumber entri bertanda DEMO |
+| `tools` | Server lokal, penggabung foto drone, pembuat data awal |
+| `vendor` | Pannellum, Leaflet, supabase-js, model-viewer, Font Awesome |
 
-Versi ini **tidak menggunakan database**.
+## Sumber data
 
-### Peta
-Peta menggunakan Leaflet:
-- OSM (`OpenStreetMap`)
-- Satelit (`Esri World Imagery`)
-- marker destinasi berdasarkan latitude/longitude manual
-- tombol "Lokasi saya" menggunakan geolocation browser
-- klik marker -> buka scene Virtual Tour
-
-Koordinat diatur pada `script.js`:
-
-```js
-const MANUAL_COORDINATES = {
-  setigi: { lat: -6.9845, lng: 112.4900 },
-  ...
-};
-```
-
-**Angka demo harus diverifikasi dan diganti dengan GPS/Google Maps sebelum publikasi.**
-
-### Hotspot manual tanpa database
-
-Hotspot tetap ditulis langsung dalam `TOUR_DATA`:
-
-```js
-hotspots: [
-  {
-    type: 'scene',
-    pitch: -35,
-    yaw: 90,
-    sceneId: 'sceneLain',
-    text: 'Lanjut ke scene berikutnya'
-  },
-  {
-    type: 'photo',
-    pitch: -10,
-    yaw: 45,
-    image: 'assets/images/contoh.jpg',
-    caption: 'Foto detail'
-  }
-]
-```
-
-Pannellum:
-- `yaw = 90` → arah horizontal 90°
-- `pitch = 0` → horizon
-- `pitch = -90` → lurus ke bawah/tanah
-- `pitch = 90` → lurus ke atas
-
-Jadi untuk menempatkan hotspot ke objek yang terlihat agak di bawah garis horizon, gunakan misalnya `pitch: -20` s.d. `-45`, lalu sesuaikan `yaw` sampai tepat di objek.
-
-### Penting tentang "real-time"
-Karena tidak ada database:
-- perubahan hotspot **tidak tersimpan otomatis ke server**
-- perubahan disimpan setelah file `script.js` diedit dan di-commit ke GitHub
-- setelah GitHub Pages selesai deploy, versi online akan memakai hotspot baru
-
+- Panorama: dokumentasi drone DJI milik pengelola. Koordinat dan arah kamera diambil dari metadata foto.
+- Profil dinas: https://dckpkp.gresikkab.go.id, dengan tautan sumber di halamannya.
+- Peta: OpenStreetMap dan Esri World Imagery.
+- Entri bertanda DEMO berasal dari versi lama. Foto dan koordinatnya belum diverifikasi.

@@ -1,0 +1,15 @@
+import { html, render, icon, url, date } from '../lib/dom.js';
+export default function dckpkp(el, c) {
+  const d = c.settings.dckpkp || {}, k = d.contact || {}, ext = (u, t, cls = '') => html`<a class="${cls}" href="${url(u)}" target="_blank" rel="noopener">${t}</a>`, office = c.bySlug('kantor-dckpkp');
+  document.title = 'Tentang DCKPKP Kabupaten Gresik | Jelajah Gresik';
+  render(el, html`<article class="agency-page"><header class="wrap ag-head"><div><h1>Tentang Dinas Cipta Karya, Perumahan dan Kawasan Permukiman Kabupaten Gresik</h1><p class="lead">${d.intro}</p></div><img src="${url(d.logo)}" width="640" height="437" alt="Logo DCKPKP Kabupaten Gresik"></header>
+    <section class="wrap ag-two"><h2>Profil</h2><div><p>${d.profile}</p><p>${d.duty}</p></div></section>
+    ${d.vision ? html`<section class="ag-vision"><div class="wrap"><h2>Visi</h2><blockquote>${d.vision}</blockquote><h2>Misi</h2><ol>${(d.mission || []).map(m => html`<li>${m}</li>`)}</ol></div></section>` : ''}
+    <section class="wrap"><h2>Fokus kerja</h2><dl class="focus">${(d.focus || []).map(f => html`<div><dt>${icon(f.icon || 'fa-building')}${f.title}</dt><dd>${f.text}</dd></div>`)}</dl></section>
+    <section class="wrap ag-two"><h2>Fungsi</h2><ul class="plain">${(d.functions || []).map(f => html`<li>${f}</li>`)}</ul></section>
+    <section class="wrap ag-two"><h2>Layanan</h2><div><ul class="plain">${(d.services || []).map(f => html`<li>${f}</li>`)}</ul>${d.services_url ? ext(d.services_url, 'Syarat dan daftar layanan di situs resmi', 'btn') : ''}</div></section>
+    ${d.structure_image ? html`<section class="wrap ag-two"><h2>Struktur organisasi</h2><figure><img class="struct" src="${url(d.structure_image)}" width="726" height="739" loading="lazy" alt="Bagan: Kepala Dinas, Sekretaris, Bidang Perumahan, Bidang Kawasan Permukiman, Bidang Cipta Karya, Bidang Bina Jasa Konstruksi, dan UPT"><figcaption>Sumber: situs resmi DCKPKP Kabupaten Gresik.</figcaption></figure></section>` : ''}
+    <section class="wrap ag-two"><h2>Berita dan dokumentasi</h2><div><ul class="news">${(d.news || []).map(n => html`<li>${ext(n.url, n.title)}<time datetime="${n.date}">${date(n.date)}</time></li>`)}</ul><div class="row">${d.news_url ? ext(d.news_url, 'Semua berita', 'btn') : ''}${d.infographics_url ? ext(d.infographics_url, 'Infografis', 'btn') : ''}</div></div></section>
+    <section class="band"><div class="wrap ag-two"><h2>Kontak</h2><div><address>${k.address}<br>${k.phone && html`<a href="tel:${k.phone.replace(/[^0-9+]/g, '')}">${k.phone}</a><br>`}${k.email && html`<a href="mailto:${k.email}">${k.email}</a>`}</address><div class="row">${k.website ? ext(k.website, 'Buka situs resmi', 'btn primary') : ''}${k.instagram ? ext(k.instagram, 'Instagram', 'btn') : ''}${office ? html`<a class="btn" href="#/tur/${office.slug}">Kunjungi kantor secara virtual</a>` : ''}</div>
+      <p class="note">Isi halaman dirangkum dari situs resmi pada ${d.retrieved && date(d.retrieved)}: ${(d.sources || []).map((s, i) => html`${i ? ', ' : ''}${ext(s, s.split('/').pop().replace(/-/g, ' '))}`)}.</p></div></div></section></article>`);
+}

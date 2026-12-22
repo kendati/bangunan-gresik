@@ -1,0 +1,14 @@
+{
+  "name": "jelajah-gresik",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node tools/serve.mjs",
+    "test": "node --test tests/*.test.mjs",
+    "config": "node --env-file=.env tools/write-config.mjs",
+    "seed": "node tools/build-seed.mjs"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "^0.6.4"
+  }
+}
