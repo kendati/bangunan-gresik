@@ -32,7 +32,7 @@ Ukuran aset sekitar 90 MB, di bawah batas 1 GB GitHub Pages. Kuota bandwidth Pag
 
 ## 4. Login Google (opsional)
 
-Buat OAuth Client di Google Cloud Console dengan redirect URI `https://deckahwfhzxkneepvpnw.supabase.co/auth/v1/callback`. Masukkan Client ID dan Secret di Supabase > Authentication > Sign In / Providers > Google. Sebelum ini dilakukan, tombol Google di halaman login menampilkan galat.
+Buat OAuth Client di Google Cloud Console dengan redirect URI `https://deckahwfhzxkneepvpnw.supabase.co/auth/v1/callback`. Masukkan Client ID dan Secret di Supabase > Authentication > Sign In / Providers > Google. Tombol Google di halaman login muncul sendiri setelah penyedia itu aktif.
 
 ## Hal yang perlu diketahui tentang paket gratis
 

@@ -1,5 +1,6 @@
 import { $, html, render, icon, busy, toast, on } from '../lib/dom.js';
 import { db, run } from '../services/api.js';
+import { SUPABASE_URL, SUPABASE_KEY } from '../config.js';
 
 const NAV = [['Moderasi', [['', 'Ringkasan', 'fa-gauge', () => import('./views/overview.js')], ['kenangan', 'Komentar dan kenangan', 'fa-heart', () => import('./views/comments.js')], ['ulasan', 'Rating dan ulasan', 'fa-star', () => import('./views/ratings.js')]]],
   ['Konten', [['bangunan', 'Bangunan', 'fa-building', () => import('./views/buildings.js')], ['scene', 'Panorama dan scene', 'fa-street-view', () => import('./views/scenes.js')], ['hotspot', 'Hotspot Studio', 'fa-location-crosshairs', () => import('./views/hotspots.js')], ['peta', 'Peta dan koordinat', 'fa-map-location-dot', () => import('./views/coords.js')], ['kategori', 'Kategori', 'fa-tags', () => import('./views/categories.js')], ['media', 'Media Library', 'fa-photo-film', () => import('./views/library.js')]]],
@@ -10,9 +11,10 @@ let me, cleanup, seq = 0, recovering = false;
 const site = new URL('../../', import.meta.url).href;
 function login(msg) {
   render(app, html`<main class="login"><form><img src="${site}assets/logo/jesika.webp" width="200" height="99" alt="JESIKA, Jelajah Gresik Asyik"><h1>Studio JESIKA</h1>${msg && html`<p class="alert">${msg}</p>`}<label class="field">Email<input type="email" name="email" required autocomplete="username"></label><label class="field">Kata sandi<input type="password" name="password" required autocomplete="current-password"></label>
-    <button class="btn primary">Masuk</button><button type="button" class="btn" data-g>Masuk dengan Google</button><button type="button" class="link" data-r>Lupa kata sandi</button><a href="${site}">Kembali ke situs</a></form></main>`);
+    <button class="btn primary">Masuk</button><button type="button" class="btn" data-g hidden>Masuk dengan Google</button><button type="button" class="link" data-r>Lupa kata sandi</button><a href="${site}">Kembali ke situs</a></form></main>`);
   const f = $('form', app);
   f.onsubmit = e => { e.preventDefault(); busy($('.primary', f), async () => { const { error } = await db.auth.signInWithPassword({ email: f.email.value.trim(), password: f.password.value }); if (error) throw new Error(error.code === 'invalid_credentials' ? 'Email atau kata sandi tidak cocok.' : error.code === 'email_not_confirmed' ? 'Email belum dikonfirmasi. Buka tautan di kotak masuk Anda.' : 'Belum bisa masuk. Coba lagi sebentar.'); await start(); }); };
+  fetch(SUPABASE_URL + '/auth/v1/settings', { headers: { apikey: SUPABASE_KEY } }).then(r => r.json()).then(s => { $('[data-g]', f).hidden = !s.external?.google; }).catch(() => {}); // tombol hanya tampil bila Google aktif di Supabase
   $('[data-g]', f).onclick = e => busy(e.currentTarget, async () => { const { error } = await db.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: location.href.split('#')[0] } }); if (error) throw new Error('Login Google belum diaktifkan di Supabase.'); });
   $('[data-r]', f).onclick = e => { if (!f.email.reportValidity()) return; busy(e.currentTarget, async () => { const { error } = await db.auth.resetPasswordForEmail(f.email.value.trim(), { redirectTo: location.href.split('#')[0] }); if (error) throw new Error('Email pemulihan belum terkirim. Coba lagi nanti.'); toast('Jika email terdaftar, tautan pemulihan sudah dikirim.'); }); };
 }
