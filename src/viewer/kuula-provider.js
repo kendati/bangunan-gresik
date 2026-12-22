@@ -14,7 +14,7 @@ export function kuulaProvider(root, scene, { onLoad, onError, onPost, onKuulaHot
   const aim = o => { if (ready) K.setOrientation(frame, { ...cam, ...o }); else queued = { ...queued, ...o }; };
   // Perintah arah sebelum gambar siap membuat laporan arah Kuula meleset, jadi ditahan sampai pesan postready.
   const start = () => { if (ready || dead) return; clearTimeout(wait); clearTimeout(slow); ready = true; if (startView) self.look(startView.pitch, startView.yaw, startView.hfov); if (queued) aim(queued); onLoad(); };
-  const msg = e => { if (e.source === f.contentWindow && e.data?.kuula && e.data.cmd === 'postready') { clearTimeout(wait); wait = setTimeout(start, 300); }; };
+  const msg = e => { if (e.source === f.contentWindow && e.data?.kuula && e.data.cmd === 'postready') { clearTimeout(wait); wait = setTimeout(start, 300); } };
   addEventListener('message', msg);
   const draw = () => { if (ready && cam) spots.forEach(s => { const p = post === home && toScreen(cam, s, ...size()); s.el.hidden = !p; if (p) s.el.style.transform = `translate(${p[0]}px,${p[1]}px)`; }); };
   const mine = fn => e => { if (e.frame === frame) fn(e.data); };

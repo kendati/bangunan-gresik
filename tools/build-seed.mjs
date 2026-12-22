@@ -89,6 +89,13 @@ const kuula = {
     ['tengah-lapangan-60m', 'Atas Lapangan 60 m', 'Tribun beratap dari ketinggian 60 meter di atas lapangan.', 'LTGk9', '6a97-e6ef-2995-7152'],
     ['tribun-vvip', 'Tribun VVIP', 'Ruang kaca dan kursi di tribun VVIP.', 'LTGlS', '6a97-e3b9-7a9e-4147'],
     ['tribun', 'Tribun Penonton', 'Deretan kursi penonton dari dekat.', 'LTGlC', '6a97-e33f-70d5-7251']],
+  'alun-alun-gresik': [
+    ['udara-40m', 'Udara 40 m', 'Pepohonan di tepi alun-alun, permukiman kota, dan laut di kejauhan, 17 Juni 2026.', 'LJbf2', '6a32-31db-7654-a115']],
+  'pendopo-rumah-dinas-bupati': [
+    ['dalam-pendopo', 'Di Dalam Pendopo', 'Langit-langit kayu dan ukiran pada tiang serta balok pendopo, 17 Juni 2026.', 'LJb0b', '6a32-2e75-3d56-5119'],
+    ['udara-20m', 'Udara 20 m', 'Atap pendopo dan pohon-pohon besar di depannya, 17 Juni 2026.', 'LJbft', '6a32-3243-911a-0213']],
+  'gedung-nasional-indonesia': [
+    ['tampak-atas', 'Tampak Atas', 'Persimpangan jalan, permukiman kota, dan laut di sekitar GNI.', 'LqbvN', '6a0a-ab1f-1a6d-a103']],
   'pudak-galeri': [
     ['tampak-atas', 'Tampak Atas', 'Permukiman dan kawasan pesisir Gresik dari udara.', 'LCMwd', '6aea-9463-33e5-b105'],
     ['tampak-atas-pepohonan', 'Tampak Atas Pepohonan', 'Deretan pohon dan pertokoan di bawah titik terbang drone.', 'LCMw6', '6aea-94cb-bdb1-4202']],
@@ -104,6 +111,13 @@ place('gelora-joko-samudro', 'Gelora Joko Samudro', 'Gedung Olahraga', 'Jalan Ve
   { latitude: -7.1855067, longitude: 112.6506165, coord_source: 'OpenStreetMap (way 628927306)', coord_verified: true });
 place('pudak-galeri', 'Pudak Galeri', 'Fasilitas Pelayanan Masyarakat', 'Jalan Pahlawan, Kabupaten Gresik',
   'Pusat pameran produk unggulan dan kuliner Gresik. Panorama yang tersedia diambil dari udara.', false, {});
+place('alun-alun-gresik', 'Alun-Alun Gresik', 'Infrastruktur Publik', 'Kabupaten Gresik',
+  'Alun-alun di kawasan kota Gresik, dipotret dari ketinggian 40 meter. Permukiman padat dan laut terlihat di sekelilingnya.', true,
+  { latitude: -7.1571892, longitude: 112.6560321, coord_source: 'OpenStreetMap (relation 9117118)', coord_verified: true });
+place('pendopo-rumah-dinas-bupati', 'Pendopo Rumah Dinas Bupati', 'Bangunan Pemerintahan', 'Kabupaten Gresik',
+  'Pendopo dengan tiang dan balok kayu berukir. Lihat bagian dalamnya, lalu atap dan halamannya dari udara.', true, {});
+place('gedung-nasional-indonesia', 'Gedung Nasional Indonesia (GNI)', 'Cagar Budaya', 'Jalan Pahlawan, Kabupaten Gresik',
+  'Gedung pertunjukan di persimpangan Jalan Pahlawan. Panorama yang tersedia diambil dari udara.', true, {});
 for (const [slug, list] of Object.entries(kuula)) {
   const b = buildings.find(x => x.slug === slug), n = scenes.filter(s => s.building_id === b.id).length;
   list.forEach(([s, title, description, link, img], j) => scenes.push({ ...scenes[0], id: id(`s:${slug}/${s}`), building_id: b.id, slug: s, title, description, provider: 'kuula', panorama_url: null, panorama_sd_url: null,
