@@ -3,7 +3,7 @@ import { card, thumb, wireBookmarks, count360 } from '../components/cards.js';
 import { buildingMap } from '../components/map.js';
 import { bookmarks, history } from '../lib/store.js';
 
-const SIZE = 9;
+const SIZE = 12;
 export default async function home(el, c) {
   const s = c.settings.site || {}, d = c.settings.dckpkp || {}, feat = c.buildings.filter(b => b.featured), hero = feat[0] || c.buildings[0];
   const start = s.hero_scene && c.bySlug(s.hero_scene.split('/')[0]) ? s.hero_scene : hero?.slug;
