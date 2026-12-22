@@ -177,6 +177,11 @@ info('gresik-universal-science/taman', 'Gresik Universal Science', 26, 4, 'Nama 
 info('kantor-dckpkp/fasad-malam', 'Papan nama kantor', 7, -7, 'Tulisan pada fasad: Dinas Cipta Karya, Perumahan dan Kawasan Permukiman Kabupaten Gresik.');
 hs(S('kantor-dckpkp/fasad-malam').id, 'link', 'Situs resmi DCKPKP', 2, 12, { description: 'Informasi layanan dan berita dinas.', target_url: 'https://dckpkp.gresikkab.go.id/' });
 
+// Arah GNI dan Alun-Alun dicocokkan dari pelabuhan, cerobong, dan gedung putih bertingkat yang terlihat di kedua panorama.
+const gni = S('gedung-nasional-indonesia/tampak-atas'), alun = S(A);
+hs(gni.id, 'scene', 'Alun-Alun Gresik: Udara 40 m', -6, 64, { target_scene_id: alun.id, target_building_id: alun.building_id });
+hs(alun.id, 'scene', 'Gedung Nasional Indonesia (GNI)', 0, -170, { target_scene_id: gni.id, target_building_id: gni.building_id });
+
 const off = 'https://dckpkp.gresikkab.go.id/';
 const site_settings = [
   { key: 'site', value: { title: 'JESIKA', subtitle: 'Jelajah Gresik Asyik', tagline: 'Melihat Gresik Lebih Dekat, Menjelajahi Setiap Sudutnya.',
