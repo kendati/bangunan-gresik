@@ -15,3 +15,4 @@
 .tour #toast{bottom:calc(5.2rem + env(safe-area-inset-bottom))}body.touring>#toast{bottom:5.4rem}@media(max-width:700px){body.touring>#toast{bottom:8.6rem}}
 #place{pointer-events:none}#place button{pointer-events:auto}
 @media(max-width:700px){.t-bottom{gap:.35rem}.t-bottom .btn:not(.primary){flex:1 1 auto;padding:.4rem .5rem;font-size:.84rem;white-space:nowrap}.mini{bottom:calc(7.4rem + env(safe-area-inset-bottom))}.t-ctl{top:36%}}
+.tour:has(.kuula-frame) .t-ctl{top:27%}

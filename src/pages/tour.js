@@ -114,7 +114,7 @@ export default async function tour(el, c, [slug, sceneSlug], qs) {
   if (dead) return;
   const data = local ? Promise.all([hotspots(scene.id), comments(scene.id)]).catch(e => { toast('Hotspot belum bisa dimuat: ' + e.message, true); return [[], []]; }) : hotspots(scene.id).then(h => [h, []], () => [[], []]);
   v = openScene(pano, scene, {
-    startView: start, onPick: picked, onView: w => aim(w), onProgress: p => { $('#prog', T) && ($('#prog', T).value = p); }, onError: fail, onPost: p => { if (p?.title) $('.t-title h1', T).textContent = p.title; },
+    startView: start, onPick: picked, onView: w => aim(w), onProgress: p => { $('#prog', T) && ($('#prog', T).value = p); }, onError: fail, onPost: p => { if (p?.title && !/^(DJI|IMG|PANO|DSC)[_-]/i.test(p.title)) $('.t-title h1', T).textContent = p.title; },
     onKuulaHotspot: h => { const own = hs.find(x => x.title === h.name); if (own) openHotspot(own); },
     async onLoad() {
       load.classList.add('done'); setTimeout(() => load.classList.contains('done') && load.remove(), 400);

@@ -81,6 +81,35 @@ src.forEach(([slug, name, c, address, description, featured, sc], i) => {
       altitude_m: alt, heading, is_sample: false, sort_order: j, status: 'published' });
   });
 });
+// Panorama yang tersimpan di akun Kuula dinas, ditampilkan lewat embed resmi (berkasnya tidak disalin). [slug, judul, deskripsi, tautan, gambar pratinjau]
+const kuula = {
+  'gelora-joko-samudro': [
+    ['depan-stadion', 'Depan Stadion', 'Fasad stadion dengan papan nama Gelora Joko Samudro.', 'collection/7TQ5B', '6a97-e74c-1216-4130'],
+    ['udara-depan', 'Udara Depan Stadion', 'Lapangan dan lintasan lari dilihat dari atas atap tribun.', 'collection/7TQ5r', '6a97-e7de-b4ab-a209'],
+    ['tengah-lapangan-60m', 'Atas Lapangan 60 m', 'Tribun beratap dari ketinggian 60 meter di atas lapangan.', 'collection/7TQ5Q', '6a97-e6ef-2995-7152'],
+    ['tribun-vvip', 'Tribun VVIP', 'Ruang kaca dan kursi di tribun VVIP.', 'collection/7TQ5g', '6a97-e3b9-7a9e-4147'],
+    ['tribun', 'Tribun Penonton', 'Deretan kursi penonton dari dekat.', 'collection/7TQ5n', '6a97-e33f-70d5-7251']],
+  'pudak-galeri': [
+    ['tampak-atas', 'Tampak Atas', 'Permukiman dan kawasan pesisir Gresik dari udara.', 'collection/7dcw8', '6aea-9463-33e5-b105'],
+    ['tampak-atas-pepohonan', 'Tampak Atas Pepohonan', 'Deretan pohon dan pertokoan di bawah titik terbang drone.', 'collection/7dcwx', '6aea-94cb-bdb1-4202']],
+  'gresik-universal-science': [
+    ['taman-selasar', 'Taman dan Selasar', 'Bangunan melingkar terbuka dan taman batu pijak, November 2026.', 'collection/7dcyp', '6aea-eaaa-008a-3630'],
+    ['sisi-persawahan', 'Sisi Persawahan', 'Persawahan di tepi kawasan, November 2026.', 'LCTnP/collection/7dcyp', '6aea-eae3-449a-b138'],
+    ['jalur-pejalan', 'Jalur Pejalan Kaki', 'Jalur melengkung di samping bangunan kaca, November 2026.', 'LCTnY/collection/7dcyp', '6aea-eb11-7920-a142']]
+};
+const place = (slug, name, c, address, description, featured, x) => buildings.push({ ...buildings[0], id: id('b:' + slug), slug, name, description, category_id: cat(c), address,
+  latitude: null, longitude: null, coord_source: null, coord_verified: false, cover_url: null, featured, sort_order: buildings.length, ...x });
+place('gelora-joko-samudro', 'Gelora Joko Samudro', 'Gedung Olahraga', 'Jalan Veteran, Singosari, Kabupaten Gresik',
+  'Stadion di Jalan Veteran dengan lapangan sepak bola, lintasan lari, dan tribun beratap. Lihat fasadnya, tribun VVIP, kursi penonton, dan seluruh lapangan dari udara.', true,
+  { latitude: -7.1855067, longitude: 112.6506165, coord_source: 'OpenStreetMap (way 628927306)', coord_verified: true });
+place('pudak-galeri', 'Pudak Galeri', 'Fasilitas Pelayanan Masyarakat', 'Jalan Pahlawan, Kabupaten Gresik',
+  'Pusat pameran produk unggulan dan kuliner Gresik. Panorama yang tersedia diambil dari udara.', false, {});
+for (const [slug, list] of Object.entries(kuula)) {
+  const b = buildings.find(x => x.slug === slug), n = scenes.filter(s => s.building_id === b.id).length;
+  list.forEach(([s, title, description, link, img], j) => scenes.push({ ...scenes[0], id: id(`s:${slug}/${s}`), building_id: b.id, slug: s, title, description, provider: 'kuula', panorama_url: null, panorama_sd_url: null,
+    kuula_url: 'https://kuula.co/share/' + link, thumbnail_url: `https://files.kuula.io/${img}/01-cover.jpg`, initial_pitch: 0, initial_yaw: 0, latitude: null, longitude: null, altitude_m: null, heading: null, sort_order: n + j }));
+  b.cover_url ??= `https://files.kuula.io/${list[0][4]}/01-cover.jpg`;
+}
 const B = s => buildings.find(b => b.slug === s), S = p => scenes.find(s => s.id === id('s:' + p));
 const mini = S('mini-soccer/tepi-lapangan');
 Object.assign(B('mini-soccer'), { latitude: mini.latitude, longitude: mini.longitude });
@@ -149,5 +178,5 @@ fs.writeFileSync(new URL('assets/data/seed.json', root), JSON.stringify(seed));
 const q = v => `'${JSON.stringify(v).replace(/'/g, "''")}'`;
 fs.writeFileSync(new URL('supabase/seed.sql', root), '-- Dibuat oleh tools/build-seed.mjs. Aman dijalankan ulang: baris yang sudah ada tidak ditimpa.\nset standard_conforming_strings = on;\n'
   + Object.entries(seed).map(([t, rows]) => { const c = Object.keys(rows[0]).join(', '); return `insert into public.${t} (${c})\nselect ${c} from jsonb_populate_recordset(null::public.${t}, ${q(rows)}::jsonb)\non conflict do nothing;\n`; }).join('\n'));
-const missing = scenes.flatMap(s => [s.panorama_url, s.panorama_sd_url, s.thumbnail_url]).filter(p => p && !fs.existsSync(new URL(p, root)));
+const missing = scenes.flatMap(s => [s.panorama_url, s.panorama_sd_url, s.thumbnail_url]).filter(p => p && !p.startsWith('https:') && !fs.existsSync(new URL(p, root)));
 console.log(Object.entries(seed).map(([k, v]) => `${k} ${v.length}`).join(', '), '| berkas hilang:', missing.join(' ') || 'tidak ada');
