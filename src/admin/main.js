@@ -10,7 +10,7 @@ let me, cleanup, seq = 0, recovering = false;
 
 const site = new URL('../../', import.meta.url).href;
 function login(msg) {
-  render(app, html`<main class="login"><form><img src="${site}assets/logo/jesika.webp" width="200" height="99" alt="JESIKA, Jelajah Gresik Asyik"><h1>Studio JESIKA</h1>${msg && html`<p class="alert">${msg}</p>`}<label class="field">Email<input type="email" name="email" required autocomplete="username"></label><label class="field">Kata sandi<input type="password" name="password" required autocomplete="current-password"></label>
+  render(app, html`<main class="login"><form><img src="${site}assets/logo/jesika.webp" width="260" height="140" alt="JESIKA, Jelajah Gresik Asyik"><h1>Studio JESIKA</h1>${msg && html`<p class="alert">${msg}</p>`}<label class="field">Email<input type="email" name="email" required autocomplete="username"></label><label class="field">Kata sandi<input type="password" name="password" required autocomplete="current-password"></label>
     <button class="btn primary">Masuk</button><button type="button" class="btn" data-g hidden>Masuk dengan Google</button><button type="button" class="link" data-r>Lupa kata sandi</button><a href="${site}">Kembali ke situs</a></form></main>`);
   const f = $('form', app);
   f.onsubmit = e => { e.preventDefault(); busy($('.primary', f), async () => { const { error } = await db.auth.signInWithPassword({ email: f.email.value.trim(), password: f.password.value }); if (error) throw new Error(error.code === 'invalid_credentials' ? 'Email atau kata sandi tidak cocok.' : error.code === 'email_not_confirmed' ? 'Email belum dikonfirmasi. Buka tautan di kotak masuk Anda.' : 'Belum bisa masuk. Coba lagi sebentar.'); await start(); }); };
