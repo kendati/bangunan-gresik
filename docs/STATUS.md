@@ -19,7 +19,7 @@ Diperiksa 23 Desember 2026. "Emulator" berarti `node tools/serve.mjs --lokal`: d
 
 ## Butuh pengaturan dari pemilik
 
-- Akun admin pertama, alamat redirect, dan login Google. Lihat [PEMASANGAN.md](PEMASANGAN.md).
+- Alamat redirect untuk tautan lupa kata sandi. Lihat [PEMASANGAN.md](PEMASANGAN.md).
 
 ## Belum bisa diuji
 

@@ -1,6 +1,6 @@
 import { $, html, render, icon, busy, toast, on } from '../lib/dom.js';
 import { db, run } from '../services/api.js';
-import { SUPABASE_URL, SUPABASE_KEY } from '../config.js';
+import { useKendati, openKendati } from './kendati.js';
 
 const NAV = [['Moderasi', [['', 'Ringkasan', 'fa-gauge', () => import('./views/overview.js')], ['kenangan', 'Komentar dan kenangan', 'fa-heart', () => import('./views/comments.js')], ['ulasan', 'Rating dan ulasan', 'fa-star', () => import('./views/ratings.js')]]],
   ['Konten', [['bangunan', 'Bangunan', 'fa-building', () => import('./views/buildings.js')], ['scene', 'Panorama dan scene', 'fa-street-view', () => import('./views/scenes.js')], ['hotspot', 'Hotspot Studio', 'fa-location-crosshairs', () => import('./views/hotspots.js')], ['peta', 'Peta dan koordinat', 'fa-map-location-dot', () => import('./views/coords.js')], ['kategori', 'Kategori', 'fa-tags', () => import('./views/categories.js')], ['media', 'Media Library', 'fa-photo-film', () => import('./views/library.js')]]],
@@ -10,12 +10,11 @@ let me, cleanup, seq = 0, recovering = false;
 
 const site = new URL('../../', import.meta.url).href;
 function login(msg) {
-  render(app, html`<main class="login"><form><img src="${site}assets/logo/jesika.webp" width="260" height="140" alt="JESIKA, Jelajah Gresik Asyik"><h1>Studio JESIKA</h1>${msg && html`<p class="alert">${msg}</p>`}<label class="field">Email<input type="email" name="email" required autocomplete="username"></label><label class="field">Kata sandi<input type="password" name="password" required autocomplete="current-password"></label>
-    <button class="btn primary">Masuk</button><button type="button" class="btn" data-g hidden>Masuk dengan Google</button><button type="button" class="link" data-r>Lupa kata sandi</button><a href="${site}">Kembali ke situs</a></form></main>`);
+  render(app, html`<main class="login"><form><img src="${site}assets/logo/jesika.webp" width="260" height="140" alt="JESIKA, Jelajah Gresik Asyik"><h1>Studio JESIKA</h1>${msg && html`<p class="alert">${msg}</p>`}<button type="button" class="btn primary" data-g>Masuk dengan Google</button><p class="muted">Memakai login KENDATI. Hanya untuk email pengelola.</p><label class="field">Email<input type="email" name="email" required autocomplete="username"></label><label class="field">Kata sandi<input type="password" name="password" required autocomplete="current-password"></label>
+    <button class="btn" data-m>Masuk</button><button type="button" class="link" data-r>Lupa kata sandi</button><a href="${site}">Kembali ke situs</a></form></main>`);
   const f = $('form', app);
-  f.onsubmit = e => { e.preventDefault(); busy($('.primary', f), async () => { const { error } = await db.auth.signInWithPassword({ email: f.email.value.trim(), password: f.password.value }); if (error) throw new Error(error.code === 'invalid_credentials' ? 'Email atau kata sandi tidak cocok.' : error.code === 'email_not_confirmed' ? 'Email belum dikonfirmasi. Buka tautan di kotak masuk Anda.' : 'Belum bisa masuk. Coba lagi sebentar.'); await start(); }); };
-  fetch(SUPABASE_URL + '/auth/v1/settings', { headers: { apikey: SUPABASE_KEY } }).then(r => r.json()).then(s => { $('[data-g]', f).hidden = !s.external?.google; }).catch(() => {}); // tombol hanya tampil bila Google aktif di Supabase
-  $('[data-g]', f).onclick = e => busy(e.currentTarget, async () => { const { error } = await db.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: location.href.split('#')[0] } }); if (error) throw new Error('Login Google belum diaktifkan di Supabase.'); });
+  f.onsubmit = e => { e.preventDefault(); busy($('[data-m]', f), async () => { const { error } = await db.auth.signInWithPassword({ email: f.email.value.trim(), password: f.password.value }); if (error) throw new Error(error.code === 'invalid_credentials' ? 'Email atau kata sandi tidak cocok.' : error.code === 'email_not_confirmed' ? 'Email belum dikonfirmasi. Buka tautan di kotak masuk Anda.' : 'Belum bisa masuk. Coba lagi sebentar.'); await start(); }); };
+  $('[data-g]', f).onclick = e => busy(e.currentTarget, async () => { localStorage.removeItem('jesikaKeluar'); if ((await useKendati(db))?.ok) return start(); await openKendati(); });
   $('[data-r]', f).onclick = e => { if (!f.email.reportValidity()) return; busy(e.currentTarget, async () => { const { error } = await db.auth.resetPasswordForEmail(f.email.value.trim(), { redirectTo: location.href.split('#')[0] }); if (error) throw new Error('Email pemulihan belum terkirim. Coba lagi nanti.'); toast('Jika email terdaftar, tautan pemulihan sudah dikirim.'); }); };
 }
 function newPassword() {
@@ -23,7 +22,12 @@ function newPassword() {
   const f = $('form', app); f.onsubmit = e => { e.preventDefault(); busy($('.primary', f), async () => { const { error } = await db.auth.updateUser({ password: f.p.value }); if (error) throw new Error('Kata sandi ditolak: ' + error.message); recovering = false; location.hash = ''; await start(); }); };
 }
 async function start() {
-  const { data } = await db.auth.getUser();
+  let { data } = await db.auth.getUser();
+  if (!data?.user && !localStorage.getItem('jesikaKeluar')) {
+    const k = await useKendati(db);
+    if (k?.email) return login(`Akun ${k.email} bukan pengelola JESIKA. Pilih akun Google lain.`);
+    if (k?.ok) ({ data } = await db.auth.getUser());
+  }
   if (!data?.user) return login();
   if (recovering) return newPassword();
   me = await run(db.from('profiles').select('*').eq('id', data.user.id).single());
@@ -38,7 +42,8 @@ async function start() {
   menu.onclick = () => tog(!rail.classList.contains('open')); on(rail, 'click', 'a', () => tog(false)); rail.onkeydown = e => { if (e.key === 'Escape') { tog(false); menu.focus(); } };
   route();
 }
-async function out() { await db.auth.signOut(); location.reload(); }
+// Tanpa penanda ini, sesi KENDATI langsung memasukkan pengguna lagi setelah menekan Keluar.
+async function out() { localStorage.setItem('jesikaKeluar', 1); await db.auth.signOut(); location.reload(); }
 async function route() {
   const view = $('#view'); if (!view) return;
   const my = ++seq, [k, qs] = location.hash.replace(/^#\/?/, '').split('?'), it = NAV.flatMap(g => g[1]).find(i => i[0] === k && (!i[4] || me.role === 'admin'));

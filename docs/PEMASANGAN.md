@@ -30,9 +30,9 @@ Publishable key memang terlihat di browser. Data dijaga oleh aturan RLS di datab
 
 Ukuran aset sekitar 90 MB, di bawah batas 1 GB GitHub Pages. Kuota bandwidth Pages adalah 100 GB per bulan.
 
-## 4. Login Google (opsional)
+## 4. Login Google lewat KENDATI
 
-Buat OAuth Client di Google Cloud Console dengan redirect URI `https://deckahwfhzxkneepvpnw.supabase.co/auth/v1/callback`. Masukkan Client ID dan Secret di Supabase > Authentication > Sign In / Providers > Google. Tombol Google di halaman login muncul sendiri setelah penyedia itu aktif.
+Dashboard memakai sesi Google portal KENDATI, jadi tidak perlu OAuth Client sendiri. Edge Function `masuk-kendati` (kode di `supabase/functions/`) memeriksa sesi itu ke KENDATI, lalu hanya meloloskan email berperan admin atau editor dan email di `private.admin_invites`. Pasang dengan verifikasi JWT dimatikan, karena fungsi ini memeriksa tokennya sendiri. Portal mengembalikan pengguna ke `/admin/` lewat `assets/kendati-auth.js`.
 
 ## Hal yang perlu diketahui tentang paket gratis
 
