@@ -1,4 +1,4 @@
-// Menyusun data awal: TOUR_DATA lama + panorama drone. Keluaran: assets/data/seed.json dan supabase/seed.sql.
+// Menyusun data awal: panorama drone. Keluaran: assets/data/seed.json dan supabase/seed.sql.
 import fs from 'node:fs';
 import { createHash } from 'node:crypto';
 
@@ -36,12 +36,6 @@ const src = [
       ['taman', 'Taman Depan', 'Berdiri di taman, menghadap ketiga bangunan.'],
       ['udara-43m', 'Udara 43 m', 'Melihat struktur kubah dari atas.'],
       ['udara-106m', 'Udara 106 m', 'Kawasan dan persawahan di sekitarnya.']]],
-  ['gelora-joko-samudro', 'Gelora Joko Samudro', 'Gedung Olahraga', 'Jalan Veteran, Singosari, Kabupaten Gresik',
-    'Stadion utama Kabupaten Gresik yang digunakan untuk pertandingan sepak bola, latihan atlet, dan berbagai kegiatan olahraga serta acara besar masyarakat. Panorama yang tersedia mendokumentasikan sisi luar dan lereng di sekitar stadion.', true, [
-      ['sisi-tribun', 'Sisi Tribun', 'Jalur paving di samping tribun beratap.'],
-      ['lereng-barat', 'Lereng Sisi Barat', 'Lereng tanah di bawah stadion.'],
-      ['lereng-timur', 'Lereng Sisi Timur', 'Lanjutan lereng ke arah timur.'],
-      ['dinding-penahan', 'Dinding Penahan', 'Area dinding penahan di kaki lereng.']]],
   ['giri-kedaton', 'Situs Giri Kedaton', 'Cagar Budaya', 'Jalan Sunan Giri, Kabupaten Gresik',
     'Situs berundak di perbukitan Giri. Dari udara terlihat teras-teras batu, jalur tangga, dan permukiman di sekelilingnya.', true, [
       ['udara-48m', 'Udara 48 m', 'Panorama udara tepat di atas teras situs.']]],
@@ -115,35 +109,8 @@ hs(m2.id, 'scene', m1.title, 14, 0, { target_scene_id: m1.id, target_building_id
 const info = (p, t, pitch, yaw, description) => hs(S(p).id, 'info', t, pitch, yaw, { description });
 info('sekolah-rakyat/gerbang', 'Papan nama gerbang', -7, 4, 'Tulisan pada gapura: Sekolah Rakyat Terintegrasi 1 Kab. Gresik.');
 info('gresik-universal-science/taman', 'Gresik Universal Science', 26, 4, 'Nama bangunan terpasang di sekeliling dinding atas, di bawah rangka kubah.');
-info('gelora-joko-samudro/sisi-tribun', 'Tribun beratap', 20, 30, 'Tribun dengan atap lengkung, terlihat dari jalur paving di sisi luar stadion.');
 info('kantor-dckpkp/fasad-malam', 'Papan nama kantor', 7, -7, 'Tulisan pada fasad: Dinas Cipta Karya, Perumahan dan Kawasan Permukiman Kabupaten Gresik.');
 hs(S('kantor-dckpkp/fasad-malam').id, 'link', 'Situs resmi DCKPKP', 2, 12, { description: 'Informasi layanan dan berita dinas.', target_url: 'https://dckpkp.gresikkab.go.id/' });
-
-// ---------------------------------------------------------------- migrasi TOUR_DATA lama (berlabel DEMO)
-const js = fs.readFileSync(new URL('legacy/script.js', root), 'utf8');
-const pick = (n) => js.slice(js.indexOf('const ' + n), js.indexOf('\n};', js.indexOf('const ' + n)) + 3).replace(`const ${n} =`, 'return');
-const TOUR = new Function(pick('TOUR_DATA'))(), COORD = new Function(pick('MANUAL_COORDINATES'))();
-const slugOf = { home: 'demo-beranda', gelora: 'gelora-joko-samudro', islamicCenter: 'islamic-center-gresik', sekolahRakyat: 'sekolah-rakyat', pendopo: 'pendopo-kabupaten-gresik' };
-const catOf = { Beranda: null, Olahraga: 'Gedung Olahraga', Ibadah: 'Tempat Ibadah', Pendidikan: 'Pendidikan', Pemerintahan: 'Bangunan Pemerintahan' };
-for (const [k, t] of Object.entries(TOUR)) {
-  const slug = slugOf[k], legacy = { key: k, title: t.title, description: t.description, area: t.area, ticket: t.ticket, hours: t.hours, source: t.source, mapPosition: t.mapPosition, coordinates: COORD[k] };
-  let b = B(slug);
-  if (b) b.legacy = legacy;
-  else {
-    b = { id: id('b:' + slug), slug, name: t.title, description: t.description, category_id: catOf[t.category] ? cat(catOf[t.category]) : null, address: t.area || null,
-      latitude: COORD[k]?.lat ?? null, longitude: COORD[k]?.lng ?? null, coord_source: COORD[k] ? 'Perkiraan dari data demo lama' : null, coord_verified: false, year_built: null, facts: [], gallery: [],
-      cover_url: t.thumb, featured: false, is_sample: true, legacy, sort_order: 100 + buildings.length, status: k === 'home' ? 'draft' : 'published' };
-    buildings.push(b);
-  }
-  scenes.push({ id: id('s:demo/' + k), building_id: b.id, slug: 'demo', title: `${t.title} (DEMO)`, description: 'Panorama sampel buatan dari versi lama, bukan foto lokasi sebenarnya.', provider: 'local_pannellum',
-    panorama_url: t.image, panorama_sd_url: null, kuula_url: null, model_url: null, thumbnail_url: t.thumb, initial_pitch: t.initialView.pitch, initial_yaw: t.initialView.yaw, initial_hfov: t.initialView.hfov,
-    latitude: null, longitude: null, altitude_m: null, heading: null, is_sample: true, sort_order: 99, status: b.is_sample && k !== 'home' ? 'published' : 'draft' });
-}
-for (const [k, t] of Object.entries(TOUR)) {
-  const sid = id('s:demo/' + k);
-  for (const m of t.menu || []) hs(sid, 'scene', m.label, m.pitch, m.yaw, { target_scene_id: id('s:demo/' + m.sceneId), target_building_id: B(slugOf[m.sceneId]).id });
-  for (const h of t.hotspots || []) hs(sid, { photo: 'image', video: 'video', info: 'info', scene: 'scene' }[h.type], `${h.text || 'Foto detail'} (DEMO)`, h.pitch, h.yaw, { description: h.caption || '', media_url: h.image || h.video || null });
-}
 
 const off = 'https://dckpkp.gresikkab.go.id/';
 const site_settings = [

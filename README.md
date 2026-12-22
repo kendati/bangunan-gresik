@@ -34,7 +34,7 @@ Mode `--lokal` menjalankan migrasi yang sama di dalam memori. Data hilang saat s
 | `supabase` | Migrasi database dan data awal |
 | `assets/panoramas` | Panorama dalam versi HD, ringan, dan thumbnail |
 | `assets/data/seed.json` | Salinan statis yang dipakai bila database tidak terjangkau |
-| `legacy/script.js` | Data tur versi lama, sumber entri bertanda DEMO |
+| `assets/logo` | Logo: ikon, versi putih dan biru, serta PNG lengkap dengan nama |
 | `tools` | Server lokal, penggabung foto drone, pembuat data awal |
 | `vendor` | Pannellum, Leaflet, supabase-js, model-viewer, Font Awesome |
 
@@ -43,4 +43,3 @@ Mode `--lokal` menjalankan migrasi yang sama di dalam memori. Data hilang saat s
 - Panorama: dokumentasi drone DJI milik pengelola. Koordinat dan arah kamera diambil dari metadata foto.
 - Profil dinas: https://dckpkp.gresikkab.go.id, dengan tautan sumber di halamannya.
 - Peta: OpenStreetMap dan Esri World Imagery.
-- Entri bertanda DEMO berasal dari versi lama. Foto dan koordinatnya belum diverifikasi.

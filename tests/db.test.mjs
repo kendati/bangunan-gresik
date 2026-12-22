@@ -114,3 +114,15 @@ test('seed.sql memenuhi semua aturan tabel dan aman dijalankan dua kali', async 
   assert.equal(r.h, seed.hotspots.length); assert.equal(r.s, seed.scenes.length + 2 + 3);
   assert.equal((await as('anon', `select 1 from buildings where not coord_verified and not is_sample and latitude is not null`)).length, 0);
 });
+test('undangan admin hanya berlaku setelah email terkonfirmasi, sekali pakai', async () => {
+  const role = async n => (await db.query(`select role from profiles where email='${n}'`)).rows[0].role;
+  await db.exec(`insert into private.admin_invites values ('undang@x.test');
+    insert into auth.users (id,email) values ('00000000-0000-0000-0000-0000000000c1','Undang@x.test')`);
+  assert.equal(await role('Undang@x.test'), 'user');
+  await db.exec(`update auth.users set email_confirmed_at=now() where email='Undang@x.test'`);
+  assert.equal(await role('Undang@x.test'), 'admin');
+  assert.equal((await db.query('select 1 from private.admin_invites')).rows.length, 0);
+  await assert.rejects(as('user', 'select * from private.admin_invites'));
+  await db.exec(`insert into auth.users (id,email,email_confirmed_at) values ('00000000-0000-0000-0000-0000000000c2','lain@x.test',now())`);
+  assert.equal(await role('lain@x.test'), 'user');
+});
