@@ -10,7 +10,7 @@ let cleanup, seq = 0, first = true;
 
 function header(active) {
   const link = (h, k, t) => html`<a href="${h}" ${active === k ? html`aria-current="page"` : ''}>${t}</a>`;
-  render($('#header'), html`<div class="wrap bar"><a class="brand" href="#/"><img src="assets/logo/jesika.webp" width="126" height="62" alt="JESIKA, Jelajah Gresik Asyik"></a>
+  render($('#header'), html`<div class="wrap bar"><a class="brand" href="#/"><img src="assets/logo/jesika-gelap.webp" width="130" height="64" alt="JESIKA, Jelajah Gresik Asyik"></a>
     <nav aria-label="Utama">${link('#/', 'jelajah', 'Jelajah')}${link('#/peta', 'peta', 'Peta')}${link('#/dckpkp', 'dckpkp', 'DCKPKP')}</nav></div>`);
 }
 function footer(c) {
