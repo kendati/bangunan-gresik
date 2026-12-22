@@ -1,4 +1,4 @@
-# Jelajah Gresik
+# JESIKA (Jelajah Gresik Asyik)
 
 Situs panorama 360° dan model 3D bangunan di Kabupaten Gresik. Pengunjung bisa berpindah lokasi, membuka informasi di titik tertentu, meninggalkan kenangan, dan memberi ulasan. Pengelola mengatur semuanya lewat dashboard di `/admin/`.
 
@@ -34,7 +34,7 @@ Mode `--lokal` menjalankan migrasi yang sama di dalam memori. Data hilang saat s
 | `supabase` | Migrasi database dan data awal |
 | `assets/panoramas` | Panorama dalam versi HD, ringan, dan thumbnail |
 | `assets/data/seed.json` | Salinan statis yang dipakai bila database tidak terjangkau |
-| `assets/logo` | Logo: ikon, versi putih dan biru, serta PNG lengkap dengan nama |
+| `assets/logo` | Logo JESIKA (`jesika.png`, `jesika.webp`) dan ikon persegi (`ikon.png`) |
 | `tools` | Server lokal, penggabung foto drone, pembuat data awal |
 | `vendor` | Pannellum, Leaflet, supabase-js, model-viewer, Font Awesome |
 

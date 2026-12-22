@@ -10,12 +10,12 @@ let cleanup, seq = 0, first = true;
 
 function header(active) {
   const link = (h, k, t) => html`<a href="${h}" ${active === k ? html`aria-current="page"` : ''}>${t}</a>`;
-  render($('#header'), html`<div class="wrap bar"><a class="brand" href="#/"><img src="assets/logo/logo-putih.svg" width="42" height="42" alt=""><span>Jelajah Gresik</span></a>
+  render($('#header'), html`<div class="wrap bar"><a class="brand" href="#/"><img src="assets/logo/jesika.webp" width="126" height="62" alt="JESIKA, Jelajah Gresik Asyik"></a>
     <nav aria-label="Utama">${link('#/', 'jelajah', 'Jelajah')}${link('#/peta', 'peta', 'Peta')}${link('#/dckpkp', 'dckpkp', 'DCKPKP')}</nav></div>`);
 }
 function footer(c) {
   const d = c.settings.dckpkp || {}, k = d.contact || {};
-  render($('#footer'), html`<div class="wrap foot"><div><strong>Jelajah Gresik</strong><p>${c.settings.site?.tagline}</p></div>
+  render($('#footer'), html`<div class="wrap foot"><div><strong>JESIKA (Jelajah Gresik Asyik)</strong><p>${c.settings.site?.tagline}</p></div>
     <div><p>Panorama: dokumentasi drone. Profil dinas: <a href="${k.website || 'https://dckpkp.gresikkab.go.id/'}" target="_blank" rel="noopener">situs resmi DCKPKP Kabupaten Gresik</a>. Peta: OpenStreetMap dan Esri.</p>
     <p>Rating dan ulasan adalah pendapat pengunjung, bukan penilaian teknis atau kelayakan bangunan.</p><p><a href="admin/">Masuk pengelola</a></p></div></div>`);
 }

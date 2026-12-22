@@ -31,7 +31,7 @@ async function load() {
     state.hotspots = pub(s.hotspots);
   }
   const st = Object.fromEntries(stats.map(s => [s.building_id, s])), cat = Object.fromEntries(categories.map(c => [c.id, c]));
-  buildings = buildings.map(b => ({ ...b, category: cat[b.category_id], scenes: scenes.filter(s => s.building_id === b.id), cover_url: b.cover_url || scenes.find(s => s.building_id === b.id && s.thumbnail_url)?.thumbnail_url || 'assets/logo/logo.svg', stats: st[b.id] || { comment_count: 0, rating_count: 0, rating_avg: null, rating_dist: [0, 0, 0, 0, 0] } }));
+  buildings = buildings.map(b => ({ ...b, category: cat[b.category_id], scenes: scenes.filter(s => s.building_id === b.id), cover_url: b.cover_url || scenes.find(s => s.building_id === b.id && s.thumbnail_url)?.thumbnail_url || 'assets/logo/ikon.png', stats: st[b.id] || { comment_count: 0, rating_count: 0, rating_avg: null, rating_dist: [0, 0, 0, 0, 0] } }));
   return { categories, buildings, scenes, settings: Object.fromEntries(settings.map(s => [s.key, s.value])), bySlug: s => buildings.find(b => b.slug === s), byId: i => buildings.find(b => b.id === i), sceneById: i => scenes.find(s => s.id === i) };
 }
 

@@ -9,7 +9,7 @@ let me, cleanup, seq = 0, recovering = false;
 
 const site = new URL('../../', import.meta.url).href;
 function login(msg) {
-  render(app, html`<main class="login"><form><img src="${site}assets/logo/logo.svg" width="48" height="48" alt=""><h1>Studio Jelajah Gresik</h1>${msg && html`<p class="alert">${msg}</p>`}<label class="field">Email<input type="email" name="email" required autocomplete="username"></label><label class="field">Kata sandi<input type="password" name="password" required autocomplete="current-password"></label>
+  render(app, html`<main class="login"><form><img src="${site}assets/logo/jesika.webp" width="200" height="99" alt="JESIKA, Jelajah Gresik Asyik"><h1>Studio JESIKA</h1>${msg && html`<p class="alert">${msg}</p>`}<label class="field">Email<input type="email" name="email" required autocomplete="username"></label><label class="field">Kata sandi<input type="password" name="password" required autocomplete="current-password"></label>
     <button class="btn primary">Masuk</button><button type="button" class="btn" data-g>Masuk dengan Google</button><button type="button" class="link" data-r>Lupa kata sandi</button><a href="${site}">Kembali ke situs</a></form></main>`);
   const f = $('form', app);
   f.onsubmit = e => { e.preventDefault(); busy($('.primary', f), async () => { const { error } = await db.auth.signInWithPassword({ email: f.email.value.trim(), password: f.password.value }); if (error) throw new Error(error.code === 'invalid_credentials' ? 'Email atau kata sandi tidak cocok.' : error.code === 'email_not_confirmed' ? 'Email belum dikonfirmasi. Buka tautan di kotak masuk Anda.' : 'Belum bisa masuk. Coba lagi sebentar.'); await start(); }); };
@@ -29,7 +29,7 @@ async function start() {
     render(app, html`<main class="login"><div><h1>Akses belum diberikan</h1><p>Akun ${me.email} sudah terdaftar, tetapi belum punya peran editor atau admin. Minta admin membukanya di menu Pengguna.</p><button class="btn" data-out>Keluar</button></div></main>`);
     $('[data-out]', app).onclick = out; return;
   }
-  render(app, html`<div class="studio"><aside class="rail" id="rail"><a class="brand" href="#/"><img src="${site}assets/logo/logo-putih.svg" width="38" height="38" alt=""><span>Studio</span></a><nav aria-label="Menu admin">${NAV.map(([g, items]) => { const v = items.filter(i => !i[4] || me.role === 'admin'); return v.length ? html`<h2>${g}</h2>${v.map(([k, t, ic]) => html`<a href="#/${k}" data-k="${k}">${icon(ic)}<span>${t}</span></a>`)}` : ''; })}</nav>
+  render(app, html`<div class="studio"><aside class="rail" id="rail"><a class="brand" href="#/"><img src="${site}assets/logo/ikon.png" width="38" height="38" alt=""><span>Studio</span></a><nav aria-label="Menu admin">${NAV.map(([g, items]) => { const v = items.filter(i => !i[4] || me.role === 'admin'); return v.length ? html`<h2>${g}</h2>${v.map(([k, t, ic]) => html`<a href="#/${k}" data-k="${k}">${icon(ic)}<span>${t}</span></a>`)}` : ''; })}</nav>
     <div class="who"><strong>${me.display_name || me.email}</strong><span>${me.role}</span><div class="row"><a class="btn small" href="${site}" target="_blank">Lihat situs</a><button class="btn small" data-out>Keluar</button></div></div></aside><div class="work"><button class="icon-btn menu" aria-expanded="false" aria-controls="rail" aria-label="Menu">${icon('fa-bars')}</button><main id="view" tabindex="-1"></main></div></div>`);
   $('[data-out]', app).onclick = out;
   const menu = $('.menu', app), rail = $('#rail', app), tog = o => { rail.classList.toggle('open', o); menu.setAttribute('aria-expanded', o); };
@@ -44,7 +44,7 @@ async function route() {
   document.querySelectorAll('#rail [data-k]').forEach(a => a.dataset.k === k ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
   if (!it) return render(view, html`<h1>Menu tidak ditemukan</h1><p>Pilih menu di samping.</p>`);
   render(view, html`<h1>${it[1]}</h1><div class="skel block" role="status" aria-label="Memuat"></div>`);
-  document.title = `${it[1]} | Studio Jelajah Gresik`;
+  document.title = `${it[1]} | Studio JESIKA`;
   // Setiap tampilan mendapat kontainer baru supaya pendengar kejadian lama ikut terbuang.
   const box = document.createElement('div');
   try { const m = await it[3](), end = await m.default(box, { me, key: k, title: it[1], qs: new URLSearchParams(qs), again: route }); if (my !== seq) return end?.(); cleanup = end; view.replaceChildren(box); box.dispatchEvent(new Event('shown')); }

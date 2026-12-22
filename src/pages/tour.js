@@ -19,7 +19,7 @@ export default async function tour(el, c, [slug, sceneSlug], qs) {
   const b = c.bySlug(slug), scene = sceneSlug ? b?.scenes.find(s => s.slug === sceneSlug) : b?.scenes[0];
   if (!scene) { document.body.classList.remove('touring'); render(el, html`<div class="wrap page"><h1>Panorama tidak ditemukan</h1><p>Titik ini mungkin sudah dipindahkan atau belum diterbitkan.</p><a class="btn primary" href="${b ? '#/bangunan/' + b.slug : '#/'}">${b ? 'Ke halaman ' + b.name : 'Lihat semua lokasi'}</a></div>`); return; }
   const local = scene.provider === 'local_pannellum', ix = b.scenes.indexOf(scene), hasGeo = b.scenes.some(s => s.latitude != null);
-  document.title = `${scene.title}, ${b.name} | Jelajah Gresik`;
+  document.title = `${scene.title}, ${b.name} | JESIKA`;
   visit(`${b.slug}/${scene.slug}`);
   render(el, html`<div class="tour" id="tour"><div class="pano" id="pano"></div>
     <div class="load" id="load" role="status">${scene.thumbnail_url ? html`<img src="${url(scene.thumbnail_url)}" alt="">` : ''}<div><strong>${scene.title}</strong><span id="loadt">Memuat ${scene.provider === 'model_3d' ? 'model 3D' : 'panorama'}</span><progress id="prog"></progress></div></div>

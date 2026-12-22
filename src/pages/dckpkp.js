@@ -1,7 +1,7 @@
 import { html, render, icon, url, date } from '../lib/dom.js';
 export default function dckpkp(el, c) {
   const d = c.settings.dckpkp || {}, k = d.contact || {}, ext = (u, t, cls = '') => html`<a class="${cls}" href="${url(u)}" target="_blank" rel="noopener">${t}</a>`, office = c.bySlug('kantor-dckpkp');
-  document.title = 'Tentang DCKPKP Kabupaten Gresik | Jelajah Gresik';
+  document.title = 'Tentang DCKPKP Kabupaten Gresik | JESIKA';
   render(el, html`<article class="agency-page"><header class="wrap ag-head"><div><h1>Tentang Dinas Cipta Karya, Perumahan dan Kawasan Permukiman Kabupaten Gresik</h1><p class="lead">${d.intro}</p></div><img src="${url(d.logo)}" width="640" height="437" alt="Logo DCKPKP Kabupaten Gresik"></header>
     <section class="wrap ag-two"><h2>Profil</h2><div><p>${d.profile}</p><p>${d.duty}</p></div></section>
     ${d.vision ? html`<section class="ag-vision"><div class="wrap"><h2>Visi</h2><blockquote>${d.vision}</blockquote><h2>Misi</h2><ol>${(d.mission || []).map(m => html`<li>${m}</li>`)}</ol></div></section>` : ''}

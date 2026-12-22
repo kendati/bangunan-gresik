@@ -13,7 +13,7 @@ export default async function building(el, c, [slug]) {
   if (!b) { render(el, html`<div class="wrap page"><h1>Lokasi tidak ditemukan</h1><p>Lokasi ini mungkin sudah diarsipkan atau alamatnya berubah.</p><a class="btn primary" href="#/">Lihat semua lokasi</a></div>`); return; }
   const near = c.buildings.filter(x => x !== b && x.latitude != null && b.latitude != null).map(x => [x, Math.hypot(x.latitude - b.latitude, x.longitude - b.longitude)]).sort((x, y) => x[1] - y[1]).slice(0, 3).map(x => x[0]);
   const na = html`<span class="na">Data belum tersedia</span>`, model = b.scenes.find(s => s.provider === 'model_3d'), pano = b.scenes.filter(s => s.provider !== 'model_3d');
-  document.title = `${b.name} | Jelajah Gresik`;
+  document.title = `${b.name} | JESIKA`;
   render(el, html`<article class="detail"><div class="cover">${thumb(b.cover_url, '', true)}<div class="wrap"><nav class="crumbs" aria-label="Remah roti"><a href="#/">Jelajah</a><span>/</span><span>${b.name}</span></nav><h1>${b.name} ${sample(b)}</h1>
       <p>${b.category?.name}${b.stats.rating_count ? html` ${stars(b.stats.rating_avg)}` : ''}</p>
       <div class="row">${pano.length ? html`<a class="btn primary big" href="#/tur/${b.slug}">Mulai virtual tour</a>` : ''}${model ? html`<a class="btn glass big" href="#/tur/${b.slug}/${model.slug}">Buka model 3D</a>` : ''}${bookmarkBtn(b)}<button class="icon-btn" data-share aria-label="Bagikan">${icon('fa-share-nodes')}</button></div></div></div>

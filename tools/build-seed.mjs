@@ -114,7 +114,7 @@ hs(S('kantor-dckpkp/fasad-malam').id, 'link', 'Situs resmi DCKPKP', 2, 12, { des
 
 const off = 'https://dckpkp.gresikkab.go.id/';
 const site_settings = [
-  { key: 'site', value: { title: 'JELAJAH GRESIK', subtitle: 'Interactive 360° & 3D Building Explorer', tagline: 'Melihat Gresik Lebih Dekat, Menjelajahi Setiap Sudutnya.',
+  { key: 'site', value: { title: 'JESIKA', subtitle: 'Jelajah Gresik Asyik', tagline: 'Melihat Gresik Lebih Dekat, Menjelajahi Setiap Sudutnya.',
     description: 'Masuki bangunan dan ruang publik Kabupaten Gresik lewat panorama drone 360°. Putar pandangan, berpindah lokasi, dan tinggalkan kenangan di titik yang berarti bagi Anda.',
     hero_scene: 'gresik-universal-science/taman', background_audio: '' } },
   { key: 'dckpkp', value: {

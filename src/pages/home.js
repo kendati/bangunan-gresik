@@ -14,7 +14,7 @@ export default async function home(el, c) {
 
   const old = $('#hero', el), img = old && $('img', old);
   render(el, html`<section class="hero" id="hero"><img src="assets/images/hero.webp" srcset="assets/images/hero-sm.webp 1000w, assets/images/hero.webp 2000w" sizes="100vw" width="2000" height="1125" fetchpriority="high" alt="Bangunan berkubah Gresik Universal Science dilihat dari taman">
-    <div class="hero-text wrap"><h1>${s.title || 'JELAJAH GRESIK'}</h1><p class="lead">${s.tagline}</p><p>${s.description}</p>
+    <div class="hero-text wrap"><h1>${s.title || 'JESIKA'}</h1><p class="lead">${s.subtitle}</p><p class="lead">${s.tagline}</p><p>${s.description}</p>
       <div class="row"><a class="btn primary big" href="#/tur/${start}">Mulai menjelajah</a><a class="btn glass big" href="#/peta">Lihat peta</a></div></div></section>
 
     ${feat.length ? html`<section class="wrap featured" aria-labelledby="h-feat"><h2 id="h-feat">Mulai dari sini</h2><div class="feat-grid">${feat.slice(0, 4).map((b, i) => html`<a class="feat f${i}" href="#/bangunan/${b.slug}">${thumb(b.cover_url)}<div><h3>${b.name}</h3><p>${count360(b)} panorama</p></div></a>`)}</div></section>` : ''}
@@ -49,6 +49,6 @@ export default async function home(el, c) {
   let gone = false;
   const io = new IntersectionObserver(async ([e]) => { if (!e.isIntersecting) return; io.disconnect(); const m = await buildingMap($('#map', el), c.buildings); if (gone) m.destroy(); else map = m; }, { rootMargin: '300px' });
   io.observe($('#map', el));
-  document.title = 'Jelajah Gresik: panorama 360° bangunan Kabupaten Gresik';
+  document.title = 'JESIKA (Jelajah Gresik Asyik): panorama 360° Kabupaten Gresik';
   return () => { gone = true; io.disconnect(); map?.destroy(); };
 }
