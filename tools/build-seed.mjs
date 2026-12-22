@@ -149,6 +149,28 @@ const [m1, m2] = ['udara-13m', 'tepi-lapangan'].map(s => S('mini-soccer/' + s));
 hs(m1.id, 'scene', m2.title, -14, -60, { target_scene_id: m2.id, target_building_id: m2.building_id });
 hs(m2.id, 'scene', m1.title, 14, 0, { target_scene_id: m1.id, target_building_id: m1.building_id });
 
+// Foto Kuula tidak membawa GPS. Arah berikut dibaca dari penanda yang terlihat di panorama, jadi perkiraan mata. asal: [[tujuan, pitch, yaw]]
+const G = 'gelora-joko-samudro/', U = 'gresik-universal-science/', P = 'pendopo-rumah-dinas-bupati/', A = 'alun-alun-gresik/udara-40m', K = 'pudak-galeri/';
+for (const [from, list] of Object.entries({
+  [G + 'depan-stadion']: [[G + 'udara-depan', 32, 0], [G + 'tengah-lapangan-60m', 12, 0], [G + 'tribun-vvip', -6, 0]],
+  [G + 'udara-depan']: [[G + 'depan-stadion', -52, 0], [G + 'tribun-vvip', -38, 0], [G + 'tengah-lapangan-60m', -26, 0]],
+  [G + 'tengah-lapangan-60m']: [[G + 'udara-depan', 14, 0], [G + 'depan-stadion', -4, 0], [G + 'tribun-vvip', -21, 0], [G + 'tribun', -36, 0]],
+  [G + 'tribun-vvip']: [[G + 'depan-stadion', -4, 0], [G + 'tengah-lapangan-60m', 20, 180], [G + 'tribun', -25, 180]],
+  [G + 'tribun']: [[G + 'tribun-vvip', 8, 0], [G + 'tengah-lapangan-60m', 25, 180]],
+  [U + 'taman']: [[U + 'taman-selasar', -6, -58], [U + 'jalur-pejalan', -6, 62], [U + 'sisi-persawahan', -4, 14]],
+  [U + 'taman-selasar']: [[U + 'taman', -2, -51], [U + 'jalur-pejalan', -2, -81], [U + 'sisi-persawahan', -4, -157]],
+  [U + 'jalur-pejalan']: [[U + 'taman', -2, -82], [U + 'taman-selasar', -2, -52], [U + 'sisi-persawahan', -4, -12]],
+  [U + 'sisi-persawahan']: [[U + 'taman', 0, -107], [U + 'taman-selasar', -3, -69], [U + 'jalur-pejalan', -4, -170]],
+  [P + 'dalam-pendopo']: [[P + 'udara-20m', 40, 180], [A, 0, 0]],
+  [P + 'udara-20m']: [[P + 'dalam-pendopo', -32, 0], [A, 8, 0]],
+  [A]: [[P + 'udara-20m', -8, 180], [P + 'dalam-pendopo', -24, 180]],
+  [K + 'tampak-atas']: [[K + 'tampak-atas-pepohonan', -35, 15]],
+  [K + 'tampak-atas-pepohonan']: [[K + 'tampak-atas', 35, -155]]
+})) for (const [to, pitch, yaw] of list) {
+  const a = S(from), b = S(to), B2 = buildings.find(x => x.id === b.building_id);
+  hs(a.id, 'scene', a.building_id === b.building_id ? b.title : `${B2.name}: ${b.title}`, pitch, yaw, { target_scene_id: b.id, target_building_id: b.building_id });
+}
+
 const info = (p, t, pitch, yaw, description) => hs(S(p).id, 'info', t, pitch, yaw, { description });
 info('sekolah-rakyat/gerbang', 'Papan nama gerbang', -7, 4, 'Tulisan pada gapura: Sekolah Rakyat Terintegrasi 1 Kab. Gresik.');
 info('gresik-universal-science/taman', 'Gresik Universal Science', 26, 4, 'Nama bangunan terpasang di sekeliling dinding atas, di bawah rangka kubah.');
