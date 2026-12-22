@@ -1,5 +1,5 @@
-import { url, icon, html, render } from '../lib/dom.js';
-import { HOTSPOT } from './types.js';
+import { url } from '../lib/dom.js';
+import { drawSpot } from './types.js';
 
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const maxTexture = (() => { const g = document.createElement('canvas').getContext('webgl'); const n = g?.getParameter(g.MAX_TEXTURE_SIZE) || 0; g?.getExtension('WEBGL_lose_context')?.loseContext(); return n; })();
@@ -12,7 +12,7 @@ export function pannellumProvider(root, scene, { onLoad, onError, onView, onPick
 
   function mount(src, at, first) {
     const el = document.createElement('div');
-    el.className = 'pano-layer';
+    el.className = first ? 'pano-layer on' : 'pano-layer'; // layar muat menutupi yang pertama, jadi tidak ada jeda gelap
     root.append(el);
     const nv = pannellum.viewer(el, { type: 'equirectangular', panorama: src, autoLoad: true, showControls: false, keyboardZoom: true, mouseZoom: true, minHfov: 35, maxHfov: 120, friction: .12,
       pitch: at.pitch, yaw: at.yaw, hfov: at.hfov, crossOrigin: 'anonymous', strings: { loadingLabel: '', noPanoramaError: '', fileAccessError: '', malformedURLError: '', genericWebGLError: '' } });
@@ -35,10 +35,7 @@ export function pannellumProvider(root, scene, { onLoad, onError, onView, onPick
   }
   function add(s) {
     if (!v.isLoaded?.()) return;
-    v.addHotSpot({ id: s.id, pitch: s.pitch, yaw: s.yaw, cssClass: `hs hs-${s.type} ${s.cls || ''}`, createTooltipFunc: el => {
-      render(el, html`<button type="button" class="hs-btn" aria-label="${(HOTSPOT[s.type]?.[0] || 'Penanda') + ': ' + s.title}">${icon(s.icon || HOTSPOT[s.type]?.[1] || 'fa-circle')}</button><span class="hs-label" aria-hidden="true">${s.title}</span>`);
-      el.firstChild.addEventListener('click', e => { e.stopPropagation(); if (!picking) s.onClick?.(s); });
-    } });
+    v.addHotSpot({ id: s.id, pitch: s.pitch, yaw: s.yaw, cssClass: `hs hs-${s.type} ${s.cls || ''}`, createTooltipFunc: el => drawSpot(el, s, () => { if (!picking) s.onClick?.(s); }) });
   }
   const coords = e => { const [pitch, yaw] = v.mouseEventToCoords(e); return { pitch: +pitch.toFixed(2), yaw: +(((yaw + 540) % 360) - 180).toFixed(2) }; };
   // Mode penempatan: hanya klik di tempat yang dihitung, geseran tetap memutar kamera.

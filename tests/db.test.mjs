@@ -57,6 +57,14 @@ test('komentar: koordinat tersimpan, menunggu moderasi, lalu tampil', async () =
   await as('anon', 'select report_comment($1,$2)', [c.id, vis(9)]);
   await assert.rejects(as('anon', 'select report_comment($1,$2)', [c.id, vis(9)]), /sudah/);
 });
+test('komentar: berlaku untuk panorama Kuula, tidak untuk model 3D', async () => {
+  const K = '20000000-0000-0000-0000-00000000000a', M = '20000000-0000-0000-0000-00000000000b';
+  await db.exec(`insert into scenes (id,building_id,slug,title,provider,kuula_url,model_url,status) values ('${K}','${B}','k','Uji Kuula','kuula','https://kuula.co/share/LTGkD',null,'published'),('${M}','${B}','m','Uji Model','model_3d',null,'assets/m.glb','published')`);
+  await comment({ scene: K, v: vis(77) }, '7.7.7.7');
+  assert.equal((await db.query(`select moderation_status s from comments where scene_id='${K}'`)).rows[0].s, 'pending');
+  await assert.rejects(comment({ scene: M, v: vis(78) }, '7.7.7.8'), /Scene tidak ditemukan/);
+  await db.exec(`delete from scenes where id in ('${K}','${M}')`);
+});
 test('komentar: validasi server, honeypot, dan batas kiriman', async () => {
   const n = async () => (await db.query('select count(*)::int n from comments')).rows[0].n;
   const before = await n();

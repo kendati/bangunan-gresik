@@ -18,7 +18,7 @@ export const help = () => modal(html`<h2>Cara menjelajah</h2><dl class="help"><d
 export default async function tour(el, c, [slug, sceneSlug], qs) {
   const b = c.bySlug(slug), scene = sceneSlug ? b?.scenes.find(s => s.slug === sceneSlug) : b?.scenes[0];
   if (!scene) { document.body.classList.remove('touring'); render(el, html`<div class="wrap page"><h1>Panorama tidak ditemukan</h1><p>Titik ini mungkin sudah dipindahkan atau belum diterbitkan.</p><a class="btn primary" href="${b ? '#/bangunan/' + b.slug : '#/'}">${b ? 'Ke halaman ' + b.name : 'Lihat semua lokasi'}</a></div>`); return; }
-  const local = scene.provider === 'local_pannellum', ix = b.scenes.indexOf(scene), hasGeo = b.scenes.some(s => s.latitude != null);
+  const local = scene.provider === 'local_pannellum', ix = b.scenes.indexOf(scene), marks = scene.provider !== 'model_3d', hasGeo = b.latitude != null || b.scenes.some(s => s.latitude != null);
   document.title = `${scene.title}, ${b.name} | JESIKA`;
   visit(`${b.slug}/${scene.slug}`);
   render(el, html`<div class="tour" id="tour"><div class="pano" id="pano"></div>
@@ -29,7 +29,7 @@ export default async function tour(el, c, [slug, sceneSlug], qs) {
       <button class="icon-btn" data-a="gyro" aria-pressed="false" aria-label="Ikuti gerakan perangkat">${icon('fa-mobile-screen')}</button><button class="icon-btn" data-a="full" aria-label="Layar penuh">${icon('fa-expand')}</button></div>
     ${hasGeo ? html`<div class="mini" id="mini" hidden><div id="minimap"></div></div>` : ''}
     <div class="t-bottom"><button class="btn" data-a="scenes" aria-expanded="false" aria-controls="strip">${icon('fa-images')} Daftar titik <span>${ix + 1}/${b.scenes.length}</span></button>${hasGeo ? html`<button class="btn" data-a="mini" aria-expanded="false" aria-controls="mini">${icon('fa-map')} Peta</button>` : ''}
-      ${local ? html`<button class="btn" data-a="mem" aria-pressed="true">${icon('fa-heart')} Kenangan <span id="memn">0</span></button><button class="btn primary" data-a="add">${icon('fa-plus')} Tambah kenangan</button>` : ''}</div>
+      ${marks ? html`<button class="btn" data-a="mem" aria-pressed="true">${icon('fa-heart')} Kenangan <span id="memn">0</span></button><button class="btn primary" data-a="add">${icon('fa-plus')} Tambah kenangan</button>` : ''}</div>
     <div class="strip" id="strip" hidden>${b.scenes.map(s => html`<a href="#/tur/${b.slug}/${s.slug}" ${s === scene ? html`aria-current="true"` : ''}>${s.thumbnail_url ? thumb(s.thumbnail_url) : html`<div class="noimg">${icon(s.provider === 'model_3d' ? 'fa-cube' : 'fa-street-view')}</div>`}<span>${s.title}</span></a>`)}</div>
     <div class="place" id="place" hidden><p>Tekan bagian panorama yang ingin Anda beri kenangan. Geser untuk memutar.</p><button class="btn small" data-a="cancel">Batal</button></div>
     <aside class="side" id="side" hidden></aside></div>`);
@@ -82,11 +82,11 @@ export default async function tour(el, c, [slug, sceneSlug], qs) {
   // ------------------------------------------------------------ peta mini
   async function miniMap() {
     await needMap(); if (dead) return;
-    const pts = b.scenes.filter(s => s.latitude != null);
+    const geo = b.scenes.filter(s => s.latitude != null), pts = geo.length ? geo : [{ latitude: b.latitude, longitude: b.longitude, title: b.name }];
     mini = L.map($('#minimap', T), { zoomControl: false, attributionControl: true }); mini.attributionControl.setPrefix(false); layers().sat.addTo(mini);
-    pts.forEach(s => L.circleMarker([s.latitude, s.longitude], { radius: s === scene ? 8 : 6, color: '#fff', weight: 2, fillColor: s === scene ? '#f7c21a' : '#12336e', fillOpacity: 1 }).addTo(mini).bindTooltip(s.title).on('click', () => { location.hash = `#/tur/${b.slug}/${s.slug}`; }));
+    pts.forEach(s => L.circleMarker([s.latitude, s.longitude], { radius: s === scene ? 8 : 6, color: '#fff', weight: 2, fillColor: s === scene || !s.slug ? '#f7c21a' : '#12336e', fillOpacity: 1 }).addTo(mini).bindTooltip(s.title).on('click', () => { if (s.slug) location.hash = `#/tur/${b.slug}/${s.slug}`; }));
     if (scene.latitude != null && scene.heading != null) { cone = L.marker([scene.latitude, scene.longitude], { icon: L.divIcon({ className: 'cone', html: '<i></i>', iconSize: [70, 70] }), interactive: false, zIndexOffset: -100 }).addTo(mini); aim(v?.view?.() || { yaw: scene.initial_yaw }); }
-    if (pts.length > 1) mini.fitBounds(pts.map(s => [s.latitude, s.longitude]), { padding: [24, 24], maxZoom: 18 }); else mini.setView([pts[0].latitude, pts[0].longitude], 17);
+    if (pts.length > 1) mini.fitBounds(pts.map(s => [s.latitude, s.longitude]), { padding: [24, 24], maxZoom: 18 }); else mini.setView([pts[0].latitude, pts[0].longitude], 17); // tanpa GPS foto, hanya lokasi bangunan yang ditunjukkan
   }
   const aim = w => { const i = cone?.getElement()?.firstElementChild; if (i) i.style.transform = `rotate(${scene.heading + w.yaw}deg)`; };
 
@@ -100,7 +100,7 @@ export default async function tour(el, c, [slug, sceneSlug], qs) {
     help, scenes: t => { const s = $('#strip', T); s.hidden = !s.hidden; t.setAttribute('aria-expanded', !s.hidden); if (!s.hidden) $('[aria-current]', s)?.scrollIntoView({ inline: 'center', block: 'nearest' }); },
     mini: t => { const m = $('#mini', T); m.hidden = !m.hidden; pref('mini', !m.hidden); t.setAttribute('aria-expanded', !m.hidden); if (!m.hidden) mini ? mini.invalidateSize() : miniMap().catch(e => toast(e.message, true)); },
     mem: t => { showMem = !showMem; t.setAttribute('aria-pressed', showMem); paint(); }, cancel: stopDraft,
-    add: () => { if (state.offline) return toast('Server sedang tidak terjangkau, jadi kenangan belum bisa dikirim.', true); showMem = true; btn('mem').setAttribute('aria-pressed', true); placing(true); }
+    add: () => { if (state.offline) return toast('Server sedang tidak terjangkau, jadi kenangan belum bisa dikirim.', true); if (!v.view()) return toast('Panorama belum siap. Tunggu sebentar, lalu coba lagi.', true); showMem = true; btn('mem').setAttribute('aria-pressed', true); placing(true); }
   };
   on(T, 'click', '[data-a]', (e, t) => { if (load.isConnected && !['help', 'info', 'scenes', 'full'].includes(t.dataset.a)) return; act[t.dataset.a](t); });
   wireBookmarks(T);
@@ -112,7 +112,7 @@ export default async function tour(el, c, [slug, sceneSlug], qs) {
   const q = (qs.get('v') || '').split(',').map(Number), start = q.length === 3 && q.every(Number.isFinite) ? { pitch: q[0], yaw: q[1], hfov: q[2] } : null;
   if (local) await needPano();
   if (dead) return;
-  const data = local ? Promise.all([hotspots(scene.id), comments(scene.id)]).catch(e => { toast('Hotspot belum bisa dimuat: ' + e.message, true); return [[], []]; }) : hotspots(scene.id).then(h => [h, []], () => [[], []]);
+  const data = marks ? Promise.all([hotspots(scene.id), comments(scene.id)]).catch(e => { toast('Hotspot belum bisa dimuat: ' + e.message, true); return [[], []]; }) : hotspots(scene.id).then(h => [h, []], () => [[], []]);
   v = openScene(pano, scene, {
     startView: start, onPick: picked, onView: w => aim(w), onProgress: p => { $('#prog', T) && ($('#prog', T).value = p); }, onError: fail, onPost: p => { if (p?.title && !/^(DJI|IMG|PANO|DSC)[_-]/i.test(p.title)) $('.t-title h1', T).textContent = p.title; },
     onKuulaHotspot: h => { const own = hs.find(x => x.title === h.name); if (own) openHotspot(own); },
@@ -123,7 +123,7 @@ export default async function tour(el, c, [slug, sceneSlug], qs) {
         paint(); $('#memn', T).textContent = cm.length;
         const h = hs.find(x => x.id === qs.get('h')), k = cm.find(x => x.id === qs.get('k'));
         if (h || k) { v.look((h || k).pitch, (h || k).yaw); setTimeout(() => !dead && (h ? h.type !== 'scene' && openHotspot(h) : openComment(k)), 1000); }
-      } else if (hs.length) { // Kuula dan model 3D: titik sudut tidak bisa ditempel, jadi hotspot tampil sebagai daftar.
+      } else if (hs.length) { // Model 3D: titik sudut tidak bisa ditempel, jadi hotspot tampil sebagai daftar.
         render($('#side', T), html`<h2>Info di titik ini</h2><ul class="hs-list">${hs.map((x, i) => html`<li><button data-h="${i}">${icon(x.icon || HOTSPOT[x.type][1])}${x.title}</button></li>`)}</ul>`).hidden = false; $('#side', T).classList.add('list');
         on($('#side', T), 'click', '[data-h]', (e, t) => openHotspot(hs[t.dataset.h]));
       }

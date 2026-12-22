@@ -10,4 +10,20 @@ export function parseKuula(input) {
   if (!m || m[2] === 'collection') throw new Error('Format tidak dikenali. Contoh: https://kuula.co/share/collection/ID atau https://kuula.co/share/ID');
   return { url: 'https://kuula.co' + p, collection: m[1] || m[3] || null, post: m[2] || null };
 }
-export const kuulaEmbed = u => parseKuula(u).url + '?logo=0&info=0&fs=0&vr=0&thumbs=0&sd=1';
+export const kuulaEmbed = u => parseKuula(u).url + '?logo=0&info=0&fs=0&vr=0&thumbs=0&sd=1&zoom=1';
+
+// Sudut pandang Kuula (diukur dari gambar, galat < 0,4 px): proyeksi datar, sudut vertikal = 80 + 40 × zoom derajat, pitch positif = ke bawah.
+const rad = d => d * Math.PI / 180, deg = r => r * 180 / Math.PI, wrap = a => ((a % 360) + 540) % 360 - 180;
+const focal = (c, h) => h / 2 / Math.tan(rad(80 + 40 * c.zoom) / 2);
+/** Titik panorama (pitch ke atas positif) ke piksel; null bila di belakang kamera. */
+export function toScreen(c, p, w, h) {
+  const a = rad(p.yaw - c.heading), e = rad(p.pitch), t = rad(-c.pitch), y = Math.sin(e), z = Math.cos(e) * Math.cos(a), f = focal(c, h);
+  const depth = y * Math.sin(t) + z * Math.cos(t);
+  return depth < .05 ? null : [w / 2 + f * Math.cos(e) * Math.sin(a) / depth, h / 2 - f * (y * Math.cos(t) - z * Math.sin(t)) / depth];
+}
+export function fromScreen(c, x, y, w, h) {
+  const f = focal(c, h), dx = (x - w / 2) / f, dy = (h / 2 - y) / f, t = rad(-c.pitch), z = Math.cos(t) - dy * Math.sin(t);
+  return { pitch: +deg(Math.atan2(dy * Math.cos(t) + Math.sin(t), Math.hypot(dx, z))).toFixed(2), yaw: +wrap(c.heading + deg(Math.atan2(dx, z))).toFixed(2) };
+}
+export const toView = (c, w, h) => ({ pitch: -c.pitch, yaw: wrap(c.heading), hfov: deg(2 * Math.atan(w / 2 / focal(c, h))) });
+export const zoomFor = (hfov, w, h) => Math.max(-1, Math.min(1, (deg(2 * Math.atan(Math.tan(rad(hfov) / 2) * h / w)) - 80) / 40));

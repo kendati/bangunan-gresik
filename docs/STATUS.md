@@ -12,7 +12,7 @@ Diperiksa 23 Desember 2026. "Emulator" berarti `node tools/serve.mjs --lokal`: d
 | Kenangan muncul kembali di titik yang sama setelah disetujui | Emulator |
 | Hotspot Studio: tambah, edit, pindah, nonaktif, hapus | Emulator |
 | Bangunan, koordinat di peta, unggah panorama 12000 px dengan GPS, model GLB, Media Library, pengaturan, pengguna, audit log | Emulator |
-| Embed Kuula dan Player API, memakai satu panorama publik milik orang lain | Emulator |
+| Panorama Kuula: zoom, kenangan dan hotspot menempel di titiknya, tautan arah pandang | Emulator |
 | Pembatasan peran editor dan akun tanpa peran | Emulator dan `npm test` |
 | Salinan statis saat database tidak terjangkau | Browser, dengan koneksi Supabase diblokir |
 | Lebar 375 px tanpa geser ke samping, publik dan dashboard | Emulator |
@@ -20,7 +20,6 @@ Diperiksa 23 Desember 2026. "Emulator" berarti `node tools/serve.mjs --lokal`: d
 ## Butuh pengaturan dari pemilik
 
 - Akun admin pertama, alamat redirect, dan login Google. Lihat [PEMASANGAN.md](PEMASANGAN.md).
-- Tur Kuula milik sendiri. Profil `kl16748` tidak punya post publik saat diperiksa, jadi belum ada scene Kuula di data awal.
 
 ## Belum bisa diuji
 

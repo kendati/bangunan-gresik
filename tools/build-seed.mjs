@@ -84,18 +84,18 @@ src.forEach(([slug, name, c, address, description, featured, sc], i) => {
 // Panorama yang tersimpan di akun Kuula dinas, ditampilkan lewat embed resmi (berkasnya tidak disalin). [slug, judul, deskripsi, tautan, gambar pratinjau]
 const kuula = {
   'gelora-joko-samudro': [
-    ['depan-stadion', 'Depan Stadion', 'Fasad stadion dengan papan nama Gelora Joko Samudro.', 'collection/7TQ5B', '6a97-e74c-1216-4130'],
-    ['udara-depan', 'Udara Depan Stadion', 'Lapangan dan lintasan lari dilihat dari atas atap tribun.', 'collection/7TQ5r', '6a97-e7de-b4ab-a209'],
-    ['tengah-lapangan-60m', 'Atas Lapangan 60 m', 'Tribun beratap dari ketinggian 60 meter di atas lapangan.', 'collection/7TQ5Q', '6a97-e6ef-2995-7152'],
-    ['tribun-vvip', 'Tribun VVIP', 'Ruang kaca dan kursi di tribun VVIP.', 'collection/7TQ5g', '6a97-e3b9-7a9e-4147'],
-    ['tribun', 'Tribun Penonton', 'Deretan kursi penonton dari dekat.', 'collection/7TQ5n', '6a97-e33f-70d5-7251']],
+    ['depan-stadion', 'Depan Stadion', 'Fasad stadion dengan papan nama Gelora Joko Samudro.', 'LTGkD', '6a97-e74c-1216-4130'],
+    ['udara-depan', 'Udara Depan Stadion', 'Lapangan dan lintasan lari dilihat dari atas atap tribun.', 'LTGkg', '6a97-e7de-b4ab-a209'],
+    ['tengah-lapangan-60m', 'Atas Lapangan 60 m', 'Tribun beratap dari ketinggian 60 meter di atas lapangan.', 'LTGk9', '6a97-e6ef-2995-7152'],
+    ['tribun-vvip', 'Tribun VVIP', 'Ruang kaca dan kursi di tribun VVIP.', 'LTGlS', '6a97-e3b9-7a9e-4147'],
+    ['tribun', 'Tribun Penonton', 'Deretan kursi penonton dari dekat.', 'LTGlC', '6a97-e33f-70d5-7251']],
   'pudak-galeri': [
-    ['tampak-atas', 'Tampak Atas', 'Permukiman dan kawasan pesisir Gresik dari udara.', 'collection/7dcw8', '6aea-9463-33e5-b105'],
-    ['tampak-atas-pepohonan', 'Tampak Atas Pepohonan', 'Deretan pohon dan pertokoan di bawah titik terbang drone.', 'collection/7dcwx', '6aea-94cb-bdb1-4202']],
+    ['tampak-atas', 'Tampak Atas', 'Permukiman dan kawasan pesisir Gresik dari udara.', 'LCMwd', '6aea-9463-33e5-b105'],
+    ['tampak-atas-pepohonan', 'Tampak Atas Pepohonan', 'Deretan pohon dan pertokoan di bawah titik terbang drone.', 'LCMw6', '6aea-94cb-bdb1-4202']],
   'gresik-universal-science': [
-    ['taman-selasar', 'Taman dan Selasar', 'Bangunan melingkar terbuka dan taman batu pijak, November 2026.', 'collection/7dcyp', '6aea-eaaa-008a-3630'],
-    ['sisi-persawahan', 'Sisi Persawahan', 'Persawahan di tepi kawasan, November 2026.', 'LCTnP/collection/7dcyp', '6aea-eae3-449a-b138'],
-    ['jalur-pejalan', 'Jalur Pejalan Kaki', 'Jalur melengkung di samping bangunan kaca, November 2026.', 'LCTnY/collection/7dcyp', '6aea-eb11-7920-a142']]
+    ['taman-selasar', 'Taman dan Selasar', 'Bangunan melingkar terbuka dan taman batu pijak, November 2026.', 'LCTnl', '6aea-eaaa-008a-3630'],
+    ['sisi-persawahan', 'Sisi Persawahan', 'Persawahan di tepi kawasan, November 2026.', 'LCTnP', '6aea-eae3-449a-b138'],
+    ['jalur-pejalan', 'Jalur Pejalan Kaki', 'Jalur melengkung di samping bangunan kaca, November 2026.', 'LCTnY', '6aea-eb11-7920-a142']]
 };
 const place = (slug, name, c, address, description, featured, x) => buildings.push({ ...buildings[0], id: id('b:' + slug), slug, name, description, category_id: cat(c), address,
   latitude: null, longitude: null, coord_source: null, coord_verified: false, cover_url: null, featured, sort_order: buildings.length, ...x });
