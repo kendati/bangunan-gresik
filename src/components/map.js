@@ -23,6 +23,11 @@ export async function buildingMap(el, buildings) {
         const m = L.marker([b.latitude, b.longitude], { icon: pin(b.category?.icon, b.coord_verified ? '' : 'unsure'), title: b.name, alt: b.name }).addTo(group);
         m.bindPopup(String(html`<div class="map-pop"><img src="${url(b.cover_url)}" width="240" height="120" alt=""><strong>${b.name}</strong><span>${b.category?.name}</span>${!b.coord_verified && html`<span class="tag warn">Koordinat perkiraan, belum diverifikasi</span>`}
           <div class="row">${b.scenes.length ? html`<a class="btn primary small" href="#/tur/${b.slug}">Buka virtual tour</a>` : ''}<a class="btn small" href="#/bangunan/${b.slug}">Detail</a></div></div>`), { minWidth: 240 });
+        // Penanda yang bertumpuk diurai dulu dengan mendekat, baru bisa dipilih.
+        m.on('click', () => {
+          const at = x => map.latLngToContainerPoint(x.getLatLng()), near = [...marks.values()].filter(x => at(x).distanceTo(at(m)) < 34);
+          if (near.length > 1 && map.getZoom() < 17) { m.closePopup(); map.fitBounds(L.featureGroup(near).getBounds(), { padding: [60, 60], maxZoom: Math.max(17, map.getZoom() + 1) }); }
+        });
         marks.set(b.slug, m);
       });
       if (marks.size) map.fitBounds(group.getBounds(), { padding: [45, 45], maxZoom: 15 });
