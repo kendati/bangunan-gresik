@@ -3,7 +3,7 @@ import { catalog, state } from './services/api.js';
 
 const routes = [
   [/^\/jelajah$/, () => import('./pages/home.js'), 'jelajah'], [/^\/bangunan\/([a-z0-9-]+)$/, () => import('./pages/building.js'), 'jelajah'],
-  [/^\/tur\/([a-z0-9-]+)(?:\/([a-z0-9-]+))?$/, () => import('./pages/tour.js'), null], [/^\/(?:peta)?$/, () => import('./pages/map.js'), 'peta'], [/^\/dckpkp$/, () => import('./pages/dckpkp.js'), 'dckpkp']
+  [/^\/tur\/([a-z0-9-]+)(?:\/([a-z0-9-]+))?$/, () => import('./pages/tour.js'), null], [/^\/(?:peta)?$/, () => import('./pages/map.js'), 'peta'], [/^\/dunia(?:\/([a-z0-9-]+))?(?:\/([a-z0-9-]+))?$/, () => import('./pages/world.js'), null], [/^\/dckpkp$/, () => import('./pages/dckpkp.js'), 'dckpkp']
 ];
 const main = $('#isi');
 let cleanup, seq = 0, first = true;
@@ -11,7 +11,7 @@ let cleanup, seq = 0, first = true;
 function header(active) {
   const link = (h, k, t) => html`<a href="${h}" ${active === k ? html`aria-current="page"` : ''}>${t}</a>`;
   render($('#header'), html`<div class="wrap bar"><a class="brand" href="#/"><img src="assets/logo/jesika-gelap.webp" width="121" height="65" alt="JESIKA, Jelajah Gresik Asyik"></a>
-    <nav aria-label="Utama">${link('#/', 'peta', 'Peta')}${link('#/jelajah', 'jelajah', 'Jelajah')}${link('#/dckpkp', 'dckpkp', 'DCKPKP')}</nav></div>`);
+    <nav aria-label="Utama">${link('#/', 'peta', 'Peta')}${link('#/dunia', 'dunia', 'Dunia')}${link('#/jelajah', 'jelajah', 'Jelajah')}${link('#/dckpkp', 'dckpkp', 'DCKPKP')}</nav></div>`);
 }
 function footer(c) {
   const d = c.settings.dckpkp || {}, k = d.contact || {};
@@ -24,7 +24,7 @@ async function go() {
   const my = ++seq, [path, qs] = location.hash.slice(1).split('?'), r = routes.find(([re]) => re.test(path || '/'));
   cleanup?.(); cleanup = null;
   document.querySelectorAll('dialog').forEach(d => d.close());
-  document.body.classList.toggle('touring', /^\/tur\//.test(path));
+  document.body.classList.toggle('touring', /^\/(tur|dunia)(\/|$)/.test(path));
   header(r?.[2]);
   if (!r) return render(main, html`<div class="wrap page"><h1>Halaman tidak ditemukan</h1><p>Alamat ini tidak ada. Kembali dan pilih bangunan dari daftar.</p><a class="btn primary" href="#/">Ke halaman depan</a></div>`);
   if (!first) render(main, html`<div class="wrap page"><div class="skel h1"></div><div class="skel block"></div></div>`);

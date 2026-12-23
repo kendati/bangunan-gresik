@@ -1,6 +1,7 @@
 import { $, html, render, icon, url, stars, modal, on, toast } from '../lib/dom.js';
 import { bookmarkBtn, wireBookmarks, thumb, sample, count360 } from '../components/cards.js';
 import { ratingSection } from '../components/ratings.js';
+import { photos, walkable, flyable } from '../world/spots.js';
 import { state } from '../services/api.js';
 
 export async function share(title, link) {
@@ -16,7 +17,7 @@ export default async function building(el, c, [slug]) {
   document.title = `${b.name} | JESIKA`;
   render(el, html`<article class="detail"><div class="cover">${thumb(b.cover_url, '', true)}<div class="wrap"><nav class="crumbs" aria-label="Remah roti"><a href="#/jelajah">Jelajah</a><span>/</span><span>${b.name}</span></nav><h1>${b.name} ${sample(b)}</h1>
       <p>${b.category?.name}${b.stats.rating_count ? html` ${stars(b.stats.rating_avg)}` : ''}</p>
-      <div class="row">${pano.length ? html`<a class="btn primary big" href="#/tur/${b.slug}">Mulai virtual tour</a>` : ''}${model ? html`<a class="btn glass big" href="#/tur/${b.slug}/${model.slug}">Buka model 3D</a>` : ''}${bookmarkBtn(b)}<button class="icon-btn" data-share aria-label="Bagikan">${icon('fa-share-nodes')}</button></div></div></div>
+      <div class="row">${pano.length ? html`<a class="btn primary big" href="#/tur/${b.slug}">Mulai virtual tour</a>` : ''}<a class="btn glass big" id="walk" hidden href="#/dunia/${b.slug}">${icon('fa-person-walking')} Jalan di sini</a>${model ? html`<a class="btn glass big" href="#/tur/${b.slug}/${model.slug}">Buka model 3D</a>` : ''}${bookmarkBtn(b)}<button class="icon-btn" data-share aria-label="Bagikan">${icon('fa-share-nodes')}</button></div></div></div>
     <div class="wrap cols"><div><p class="lead">${b.description || 'Deskripsi belum tersedia.'}</p>${b.is_sample ? html`<p class="alert">Halaman contoh. Panoramanya gambar sampel, bukan foto lokasi sebenarnya.</p>` : ''}
       <h2>Panorama</h2>${b.scenes.length ? html`<div class="scenes">${b.scenes.map(s => html`<a href="#/tur/${b.slug}/${s.slug}">${s.thumbnail_url ? thumb(s.thumbnail_url) : html`<div class="noimg">${icon(s.provider === 'model_3d' ? 'fa-cube' : 'fa-street-view')}</div>`}<strong>${s.title}</strong><span>${s.description}</span></a>`)}</div>` : html`<p class="empty">Belum ada panorama untuk lokasi ini.</p>`}
       ${b.gallery.length ? html`<h2>Galeri</h2><div class="gallery">${b.gallery.map((g, i) => html`<button data-g="${i}">${thumb(g.url)}<span class="sr">${g.caption || 'Perbesar foto'}</span></button>`)}</div>` : ''}</div>
@@ -25,6 +26,7 @@ export default async function building(el, c, [slug]) {
     <section class="wrap ratings" aria-labelledby="h-rate"></section>
     ${near.length ? html`<section class="wrap near"><h2>Lokasi terdekat</h2><div class="recent-row">${near.map(x => html`<a href="#/bangunan/${x.slug}">${thumb(x.cover_url)}<span><strong>${x.name}</strong>${x.category?.name}</span></a>`)}</div></section>` : ''}</article>`);
   wireBookmarks(el.firstElementChild);
+  photos().then(f => { const w = $('#walk', el); if (w && b.scenes.some(s => walkable(s, f) || flyable(s))) w.hidden = false; });
   $('[data-share]', el).onclick = () => share(b.name, `#/bangunan/${b.slug}`);
   on(el.firstElementChild, 'click', '[data-g]', (e, t) => { const g = b.gallery[t.dataset.g]; modal(html`<img class="full" src="${url(g.url)}" alt="${g.caption}"><p>${g.caption}</p>`, { cls: 'wide' }); });
   if (state.offline) render($('.ratings', el), html`<p class="alert">Ulasan tidak dapat dimuat karena server sedang tidak terjangkau.</p>`); else await ratingSection($('.ratings', el), b);

@@ -10,9 +10,10 @@ import { honeypot } from '../components/ratings.js';
 import { kuulaEmbed } from '../services/kuula.js';
 import { visit, pref } from '../lib/store.js';
 import { share } from './building.js';
+import { photos, walkable, flyable } from '../world/spots.js';
 
 export const help = () => modal(html`<h2>Cara menjelajah</h2><dl class="help"><dt>${icon('fa-hand')} Memutar</dt><dd>Geser panorama dengan jari atau mouse. Di keyboard, pakai tombol panah.</dd><dt>${icon('fa-magnifying-glass-plus')} Zoom</dt><dd>Cubit layar, gulir roda mouse, atau tekan tombol + dan −.</dd>
-  <dt>${icon('fa-location-arrow')} Pindah lokasi</dt><dd>Tekan penanda panah di dalam panorama, atau pilih dari Daftar titik.</dd><dt>${icon('fa-info')} Hotspot</dt><dd>Tekan ikon lain untuk membuka informasi, foto, video, atau tautan.</dd>
+  <dt>${icon('fa-location-arrow')} Pindah lokasi</dt><dd>Tekan penanda panah di dalam panorama, atau pilih dari Daftar titik.</dd><dt>${icon('fa-person-walking')} Jalan</dt><dd>Di titik yang punya tombol ini, Anda bisa berjalan di dalam fotonya.</dd><dt>${icon('fa-info')} Hotspot</dt><dd>Tekan ikon lain untuk membuka informasi, foto, video, atau tautan.</dd>
   <dt>${icon('fa-heart')} Kenangan</dt><dd>Tekan Tambah kenangan, lalu tekan bagian panorama yang berarti bagi Anda. Tulisan tampil setelah diperiksa pengelola.</dd></dl><button class="btn primary" data-close>Mengerti</button>`);
 
 let clean = false, motion = false; // layar penuh dan giroskop tetap menyala saat pindah titik
@@ -29,12 +30,13 @@ export default async function tour(el, c, [slug, sceneSlug], qs) {
     <div class="t-ctl" role="toolbar" aria-label="Kontrol panorama"><button class="icon-btn" data-a="in" aria-label="Perbesar">${icon('fa-plus')}</button><button class="icon-btn" data-a="out" aria-label="Perkecil">${icon('fa-minus')}</button><button class="icon-btn" data-a="reset" aria-label="Kembali ke arah awal">${icon('fa-crosshairs')}</button><button class="icon-btn" data-a="rotate" aria-pressed="false" aria-label="Putar otomatis">${icon('fa-rotate')}</button>
       <button class="icon-btn" data-a="gyro" aria-pressed="false" aria-label="Ikuti gerakan perangkat">${icon('fa-mobile-screen')}</button><button class="icon-btn" data-a="full" aria-label="Layar penuh">${icon('fa-expand')}</button></div>
     ${hasGeo ? html`<div class="mini" id="mini" hidden><div id="minimap"></div></div>` : ''}
-    <div class="t-bottom"><button class="btn" data-a="scenes" aria-expanded="false" aria-controls="strip">${icon('fa-images')} Daftar titik <span>${ix + 1}/${b.scenes.length}</span></button>${hasGeo ? html`<button class="btn" data-a="mini" aria-expanded="false" aria-controls="mini">${icon('fa-map')} Peta</button>` : ''}
+    <div class="t-bottom"><button class="btn" data-a="scenes" aria-expanded="false" aria-controls="strip">${icon('fa-images')} Daftar titik <span>${ix + 1}/${b.scenes.length}</span></button>${hasGeo ? html`<button class="btn" data-a="mini" aria-expanded="false" aria-controls="mini">${icon('fa-map')} Peta</button><a class="btn" id="walk" hidden href="#/dunia/${b.slug}/${scene.slug}">${icon('fa-person-walking')} Jalan</a>` : ''}
       ${marks ? html`<button class="btn" data-a="mem" aria-pressed="true">${icon('fa-heart')} Kenangan <span id="memn">0</span></button><button class="btn primary" data-a="add">${icon('fa-plus')} Tambah kenangan</button>` : ''}</div>
     <div class="strip" id="strip" hidden>${b.scenes.map(s => html`<a href="#/tur/${b.slug}/${s.slug}" ${s === scene ? html`aria-current="true"` : ''}>${s.thumbnail_url ? thumb(s.thumbnail_url) : html`<div class="noimg">${icon(s.provider === 'model_3d' ? 'fa-cube' : 'fa-street-view')}</div>`}<span>${s.title}</span></a>`)}</div>
     <div class="place" id="place" hidden><p>Tekan bagian panorama yang ingin Anda beri kenangan. Geser untuk memutar.</p><button class="btn small" data-a="cancel">Batal</button></div>
     <aside class="side" id="side" hidden></aside></div>`);
   const T = $('#tour', el), pano = $('#pano', el), load = $('#load', el), btn = a => $(`[data-a="${a}"]`, T);
+  photos().then(f => { const w = $('#walk', T); if (w && (walkable(scene, f) || flyable(scene))) { w.hidden = false; if (!walkable(scene, f)) render(w, html`${icon('fa-feather')} Terbang`); } });
   let v, hs = [], cm = [], showMem = true, draft = null, dead = false, mini, cone;
 
   // ------------------------------------------------------------ hotspot

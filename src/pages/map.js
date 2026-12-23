@@ -4,7 +4,7 @@ import { buildingMap } from '../components/map.js';
 export default async function mapPage(el, c, _, qs) {
   const cats = c.categories.filter(k => k.kind === 'building' && c.buildings.some(b => b.category_id === k.id));
   let q = '', cat = '';
-  render(el, html`<div class="map-page"><aside><h1>Jelajah Gresik Asyik</h1><p>Tekan penanda di peta, lalu buka panorama 360° tempat itu.</p><label class="search"><span class="sr">Cari lokasi</span>${icon('fa-magnifying-glass')}<input type="search" id="q" placeholder="Cari lokasi"></label>
+  render(el, html`<div class="map-page"><aside><h1>Jelajah Gresik Asyik</h1><p>Tekan penanda di peta, lalu buka panorama 360° tempat itu.</p><a class="btn primary world-link" href="#/dunia">${icon('fa-person-walking')} Jalan di dunia Gresik</a><label class="search"><span class="sr">Cari lokasi</span>${icon('fa-magnifying-glass')}<input type="search" id="q" placeholder="Cari lokasi"></label>
     <label class="field">Kategori<select id="cat"><option value="">Semua kategori</option>${cats.map(k => html`<option value="${k.id}">${k.name}</option>`)}</select></label><button class="btn" id="loc">${icon('fa-location-crosshairs')} Lokasi saya</button><ul id="places" class="places"></ul></aside><div id="map" class="map"></div></div>`);
   document.title = 'JESIKA (Jelajah Gresik Asyik): peta panorama 360° Kabupaten Gresik';
   const map = await buildingMap($('#map', el), c.buildings);
