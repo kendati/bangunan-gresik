@@ -5,7 +5,7 @@ import { tilt } from './tilt.js';
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const maxTexture = (() => { const g = document.createElement('canvas').getContext('webgl'); const n = g?.getParameter(g.MAX_TEXTURE_SIZE) || 0; g?.getExtension('WEBGL_lose_context')?.loseContext(); return n; })();
 /** Pannellum memecah gambar menjadi dua tekstur, jadi lebar 8192 butuh batas tekstur 4096. */
-const canHD = w => maxTexture >= w / 2 && !navigator.connection?.saveData && !(matchMedia('(pointer: coarse)').matches && (navigator.deviceMemory || 4) < 4);
+export const canHD = w => maxTexture >= w / 2 && !navigator.connection?.saveData && !(matchMedia('(pointer: coarse)').matches && (navigator.deviceMemory || 4) < 4);
 
 export function pannellumProvider(root, scene, { onLoad, onError, onView, onPick, startView, hd = true }) {
   let v, layer, dead = false, spots = new Map(), picking = false, down = null, rotating = false;

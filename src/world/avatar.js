@@ -1,0 +1,27 @@
+import * as T from '../../vendor/three.min.js';
+/** Tokoh pejalan dari bentuk sederhana, warna mengikuti logo JESIKA. Tingginya 1,7 m, menghadap -z. */
+export function avatar() {
+  const g = new T.Group(), body = new T.Group(), M = c => new T.MeshLambertMaterial({ color: c }), navy = M(0x12336e), gold = M(0xf7c21a), skin = M(0xc68b5f), dark = M(0x26303f), white = M(0xf4f6fa);
+  const add = (p, geo, mat, x, y, z) => { const m = new T.Mesh(geo, mat); m.position.set(x, y, z); p.add(m); return m; };
+  g.add(body);
+  add(body, new T.CapsuleGeometry(.19, .34, 4, 12), white, 0, 1.13, 0).scale.set(1.05, 1, .72);
+  add(body, new T.BoxGeometry(.3, .4, .16), gold, 0, 1.18, .2);
+  add(body, new T.CylinderGeometry(.06, .07, .1, 10), skin, 0, 1.44, 0);
+  add(body, new T.SphereGeometry(.135, 16, 12), skin, 0, 1.57, 0);
+  add(body, new T.SphereGeometry(.145, 16, 8, 0, Math.PI * 2, 0, Math.PI / 2), navy, 0, 1.59, 0);
+  add(body, new T.BoxGeometry(.2, .02, .14), navy, 0, 1.6, -.18);
+  const limb = (x, y, w, l, mat, end, endMat) => { const p = new T.Group(); p.position.set(x, y, 0); add(p, new T.CapsuleGeometry(w, l, 3, 8), mat, 0, -l / 2, 0); add(p, end, endMat, 0, -l - w * .8, end.type === 'BoxGeometry' ? -.04 : 0); body.add(p); return p; };
+  const legs = [-1, 1].map(s => limb(s * .1, .84, .08, .64, navy, new T.BoxGeometry(.13, .09, .27), dark)), arms = [-1, 1].map(s => limb(s * .235, 1.36, .055, .46, white, new T.SphereGeometry(.06, 8, 6), skin));
+  const shade = new T.Mesh(new T.CircleGeometry(.42, 24).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ color: 0, transparent: true, opacity: .32, depthWrite: false })); shade.position.y = .02; g.add(shade);
+  let phase = 0, amp = 0;
+  return {
+    group: g,
+    /** v laju dalam m/detik, y tinggi lompatan. */
+    step(dt, v, y) {
+      phase += dt * (v > 5 ? 11 : 7.5) * (v > .2 ? 1 : 0); amp += ((y > .02 ? .5 : Math.min(1, v / 6) * .75) - amp) * Math.min(1, dt * 10);
+      const s = Math.sin(phase) * amp; legs[0].rotation.x = s; legs[1].rotation.x = -s; arms[0].rotation.x = -s * .8; arms[1].rotation.x = s * .8;
+      body.position.y = y + Math.abs(Math.cos(phase)) * amp * .05; body.rotation.x = -Math.min(.14, v * .016); shade.scale.setScalar(1 / (1 + y));
+    },
+    dispose() { g.traverse(o => { o.geometry?.dispose(); o.material?.dispose(); }); }
+  };
+}
