@@ -22,6 +22,8 @@ Diperiksa 23 Desember 2026. "Emulator" berarti `node tools/serve.mjs --lokal`: d
 Di peta, kartu tiap lokasi memuat "Masuk ke dunia" dan daftar foto lokasi itu yang bisa dimasuki; lokasi tanpa foto seperti itu tidak menampilkannya.
 
 - **Ruang foto.** Foto 360° setinggi pejalan dijadikan lantai dan dinding di koordinat aslinya. `assets/dunia/foto.json` berisi garis batas tanah dan bangunan tiap foto dalam `[yaw, pitch]`, dikunci dengan `panorama_url`. Foto baru muncul sebagai label biru sampai garisnya ditambahkan di sini.
+- **Halaman awal.** `#/dunia` menampilkan peta dan penjelasan fitur tanpa membuka foto apa pun. Tautan `#/dunia/<lokasi>/<titik>` langsung masuk, dan `#/dunia/lanjut` kembali ke posisi terakhir.
+- **Jangkauan.** Dinding foto tetap di tempat aslinya; didorong lebih jauh, orang dan benda di foto jadi rebah di tanah. Mendorong ke tepi foto sekitar 0,7 detik melanjutkan ke area jalan berikutnya yang searah. Foto udara bisa dijelajahi sampai 2 kali tinggi kameranya.
 - **Terbang.** Foto udara menjadi area terbang; naik atau turun melewati batasnya menyambung ke foto lain di bangunan yang sama. Foto di daftar `HOVER` (`src/world/spots.js`) hanya bisa dijelajahi sambil melayang.
 - **Alat.** Pistol kembang api dan pistol air ada di `src/world/tools.js`; suaranya dibuat di browser.
 - **Benda di dekat kamera** (orang, motor) tampak rebah di lantai, karena satu foto tidak menyimpan kedalaman. Foto tambahan setiap 5 sampai 10 m mengurangi hal ini.

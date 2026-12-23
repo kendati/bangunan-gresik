@@ -1,5 +1,5 @@
 import * as T from '../../vendor/three.min.js';
-const MAX = 6000, COLORS = [[1, .82, .25], [1, .35, .3], [.35, .75, 1], [.5, 1, .5], [1, .5, .95], [1, 1, .95]];
+const MAX = 6000, JET = 24, ROCKET = 34, COLORS = [[1, .82, .25], [1, .35, .3], [.35, .75, 1], [.5, 1, .5], [1, .5, .95], [1, 1, .95]];
 const rnd = (a, b) => a + Math.random() * (b - a);
 
 /** Suara dibuat langsung di browser, tanpa berkas audio. */
@@ -39,9 +39,9 @@ export function tools(scene, wall) {
     /** Tembakkan alat dari `o` ke arah `d`. Dipanggil tiap gambar selama tombol ditahan. */
     fire(kind, o, d, dt, scale) {
       wait -= dt;
-      if (kind === 'api') { if (wait > 0) return; wait = .45; sound.play('launch'); rockets.push({ x: o.x, y: o.y, z: o.z, vx: d.x * 20 * scale, vy: d.y * 20 * scale + 3, vz: d.z * 20 * scale, t: rnd(.75, 1.05), scale }); if (rockets.length > 8) burst(rockets.shift()); return; }
+      if (kind === 'api') { if (wait > 0) return; wait = .45; sound.play('launch'); rockets.push({ x: o.x, y: o.y, z: o.z, vx: d.x * ROCKET * scale, vy: d.y * ROCKET * scale + 3, vz: d.z * ROCKET * scale, t: rnd(.75, 1.05), scale }); if (rockets.length > 8) burst(rockets.shift()); return; }
       if ((hush -= dt) <= 0) { sound.play('water'); hush = .11; }
-      const n = Math.max(1, Math.round(dt * 260)); for (let i = 0; i < n; i++) { const e = () => rnd(-.35, .35), t = i / n * dt; spawn(o.x + d.x * 13 * t, o.y + d.y * 13 * t, o.z + d.z * 13 * t, d.x * 13 + e(), d.y * 13 + e() + 1.2, d.z * 13 + e(), 2.2, [.72, .88, 1], rnd(.07, .12), 'air', .15, 9.8); }
+      const n = Math.max(1, Math.round(dt * 380)); for (let i = 0; i < n; i++) { const e = () => rnd(-.35, .35), t = i / n * dt; spawn(o.x + d.x * JET * t, o.y + d.y * JET * t, o.z + d.z * JET * t, d.x * JET + e(), d.y * JET + e() + 1.2, d.z * JET + e(), 3, [.72, .88, 1], rnd(.07, .12), 'air', .15, 9.8); }
     },
     ready() { wait = 0; },
     step(dt) {
