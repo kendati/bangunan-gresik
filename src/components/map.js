@@ -1,6 +1,7 @@
 /* global L */
 import { html, icon, toast, url } from '../lib/dom.js';
 import { needMap } from '../lib/libs.js';
+import { photos, walkable, flyable } from '../world/spots.js';
 
 export const layers = () => ({
   osm: L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>' }),
@@ -9,9 +10,15 @@ export const layers = () => ({
 export const pin = (ic, cls = '') => L.divIcon({ className: 'pin ' + cls, html: String(html`<span>${icon(ic || 'fa-landmark')}</span>`), iconSize: [38, 38], iconAnchor: [19, 38], popupAnchor: [0, -36] });
 
 export async function buildingMap(el, buildings) {
-  await needMap();
+  const [foto] = await Promise.all([photos(), needMap()]);
   const map = L.map(el, { scrollWheelZoom: false }).setView([-7.16, 112.58], 10), { osm, sat } = layers(), group = L.featureGroup().addTo(map), marks = new Map();
   let me;
+  /** Pilihan masuk ke dunia di foto milik lokasi ini. Kosong bila belum ada foto yang bisa dimasuki. */
+  const enter = b => {
+    const list = [...b.scenes.filter(s => walkable(s, foto)), ...b.scenes.filter(s => !walkable(s, foto) && flyable(s))]; if (!list.length) return '';
+    const go = s => `#/dunia/${b.slug}/${s.slug}`, ic = s => icon(walkable(s, foto) ? 'fa-person-walking' : 'fa-feather');
+    return html`<a class="btn enter-world small" href="${go(list[0])}">${ic(list[0])} Masuk ke dunia</a>${list.length > 1 ? html`<p>Atau mulai dari foto ini:</p><ul>${list.map(s => html`<li><a href="${go(s)}">${ic(s)} ${s.title}</a></li>`)}</ul>` : ''}`;
+  };
   osm.addTo(map);
   L.control.layers({ Peta: osm, Satelit: sat }, null, { collapsed: false }).addTo(map);
   map.on('focus click', () => map.scrollWheelZoom.enable()); map.on('blur', () => map.scrollWheelZoom.disable());
@@ -22,7 +29,7 @@ export async function buildingMap(el, buildings) {
       list.filter(b => b.latitude != null).forEach(b => {
         const m = L.marker([b.latitude, b.longitude], { icon: pin(b.category?.icon, b.coord_verified ? '' : 'unsure'), title: b.name, alt: b.name }).addTo(group);
         m.bindPopup(String(html`<div class="map-pop"><img src="${url(b.cover_url)}" width="240" height="120" alt=""><strong>${b.name}</strong><span>${b.category?.name}</span>${!b.coord_verified && html`<span class="tag warn">Koordinat perkiraan, belum diverifikasi</span>`}
-          <div class="row">${b.scenes.length ? html`<a class="btn primary small" href="#/tur/${b.slug}">Buka virtual tour</a>` : ''}<a class="btn small" href="#/bangunan/${b.slug}">Detail</a></div></div>`), { minWidth: 240 });
+          <div class="row">${b.scenes.length ? html`<a class="btn primary small" href="#/tur/${b.slug}">Buka virtual tour</a>` : ''}<a class="btn small" href="#/bangunan/${b.slug}">Detail</a></div>${enter(b)}</div>`), { minWidth: 240 });
         // Penanda yang bertumpuk diurai dulu dengan mendekat, baru bisa dipilih.
         m.on('click', () => {
           const at = x => map.latLngToContainerPoint(x.getLatLng()), near = [...marks.values()].filter(x => at(x).distanceTo(at(m)) < 34);
@@ -30,9 +37,9 @@ export async function buildingMap(el, buildings) {
         });
         marks.set(b.slug, m);
       });
-      if (marks.size) map.fitBounds(group.getBounds(), { padding: [45, 45], maxZoom: 15 });
+      if (marks.size) map.fitBounds(group.getBounds(), { padding: [45, 45], maxZoom: 15, animate: false });
     },
-    open(slug) { const m = marks.get(slug); if (m) { map.setView(m.getLatLng(), Math.max(map.getZoom(), 15)); m.openPopup(); } else toast('Lokasi ini belum punya koordinat.'); },
+    open(slug) { const m = marks.get(slug); if (m) { el.scrollIntoView({ block: 'nearest' }); map.setView(m.getLatLng(), Math.max(map.getZoom(), 15), { animate: false }); m.openPopup(); } else toast('Lokasi ini belum punya koordinat.'); },
     locate() {
       if (!navigator.geolocation) return toast('Browser ini tidak mendukung lokasi.', true);
       navigator.geolocation.getCurrentPosition(p => {
