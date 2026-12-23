@@ -3,7 +3,14 @@ let data;
 export const photos = () => data ||= fetch(new URL('../../assets/dunia/foto.json', import.meta.url)).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); }).catch(e => { console.warn('Data dunia tidak dimuat', e); data = null; return {}; });
 /** Foto yang penuh orang duduk. Dari lantai orangnya tampak rebah, jadi pengunjung melayang setinggi kamera. */
 export const HOVER = ['assets/panoramas/sekolah-rakyat/aula.webp'];
-const placed = s => s.provider === 'local_pannellum' && s.latitude != null && s.heading != null && s.altitude_m > 0;
-export const walkable = (s, foto) => placed(s) && !!foto[s.panorama_url];
+/** Posisi foto yang tidak menyimpan GPS, dihitung dari sudut lapangan yang tampak di dua foto (galat beberapa meter). Koordinat di database selalu didahulukan. */
+export const POSISI = { 'assets/panoramas/mini-soccer/udara-13m.webp': [-7.165308, 112.601796] };
+const HIGH = 12, EYE = 1.6, own = s => s.provider === 'local_pannellum' && !!s.panorama_url, high = s => s.altitude_m > HIGH;
+/** Semua foto milik sendiri bisa dimasuki. Yang rendah, atau yang punya garis tanah, bisa dijalani. */
+export const walkable = (s, foto) => own(s) && (!!foto[s.panorama_url] || !high(s));
 /** Foto udara: tanahnya cukup datar bila dilihat dari atas, jadi bisa diterbangi tanpa garis tanah. */
-export const flyable = s => placed(s) && s.altitude_m > 12 && /udara/.test(s.slug + s.title.toLowerCase() + s.panorama_url);
+export const flyable = s => own(s) && high(s);
+/** Lengkapi foto yang datanya belum penuh: posisi dari bangunannya, tinggi setinggi mata orang, arah ke utara. */
+export const settle = (s, b) => { const [lat, lon] = POSISI[s.panorama_url] || [b.latitude, b.longitude], at = s.latitude != null && s.longitude != null; return { ...s, latitude: at ? s.latitude : lat, longitude: at ? s.longitude : lon, heading: s.heading ?? 0, altitude_m: s.altitude_m > 0 ? s.altitude_m : EYE }; };
+/** Garis tanah foto. Yang belum digambar memakai lingkaran datar selebar tiga kali tinggi kamera, minimal 5 m. */
+export const lineOf = (s, foto) => foto[s.panorama_url] || [[0, -Math.atan(s.altitude_m / Math.max(5, s.altitude_m * 3)) * 180 / Math.PI]];

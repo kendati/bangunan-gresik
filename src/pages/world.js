@@ -5,7 +5,7 @@ import { layers } from '../components/map.js';
 import { pref } from '../lib/store.js';
 import { canHD } from '../viewer/pannellum-provider.js';
 import { toXZ, toLL, bearing } from '../world/geo.js';
-import { photos as photoData, walkable, flyable, HOVER } from '../world/spots.js';
+import { photos as photoData, walkable, flyable, settle, lineOf, HOVER } from '../world/spots.js';
 
 const WALK = 3.2, RUN = 9, SEE = 260, EDGE = .95, deg = 180 / Math.PI, wrap = a => ((a + 540) % 360 + 360) % 360 - 180;
 const meters = d => d < 1000 ? `${Math.round(d)} m` : `${(d / 1000).toLocaleString('id-ID', { maximumFractionDigits: 1 })} km`;
@@ -15,9 +15,9 @@ const help = () => modal(html`<h2>Cara berjalan di Gresik</h2><dl class="help"><
 /** Titik foto yang berdekatan digabung menjadi satu tiang. */
 function groupSpots(c, foto) {
   const spots = [];
-  c.buildings.forEach(b => b.scenes.forEach(s => {
-    const lat = s.latitude ?? b.latitude, lon = s.longitude ?? b.longitude; if (lat == null || lon == null) return;
-    const [x, z] = toXZ(lat, lon), walk = walkable(s, foto), rank = walk ? 2 : flyable(s) ? 1 : 0;
+  c.buildings.forEach(b => b.scenes.forEach(raw => {
+    const s = settle(raw, b); if (s.latitude == null || s.longitude == null) return;
+    const [x, z] = toXZ(s.latitude, s.longitude), walk = walkable(s, foto), rank = walk ? 2 : flyable(s) ? 1 : 0;
     let p = spots.find(q => q.b === b && Math.hypot(q.x - x, q.z - z) < 10);
     if (!p) spots.push(p = { b, x, z, list: [], walk: null, rank: 0 }); else if (rank > p.rank) Object.assign(p, { x, z });
     if (rank > p.rank) { p.walk = s; p.rank = rank; p.list.unshift(s); } else p.list.push(s); // walk: foto yang bisa dimasuki, dijalani (2) atau diterbangi (1)
@@ -58,7 +58,7 @@ export default async function world(el, c, [slug, sceneSlug]) {
   const photos = new T.Scene(), front = new T.Scene(), cam = new T.PerspectiveCamera(65, 1, .1, 4000);
   const sun = new T.DirectionalLight(0xfff1d8, 1.5); sun.position.set(.5, 1, .35); front.add(new T.HemisphereLight(0xffffff, 0xd8d2c8, 2.3), sun);
   const me = avatar(); front.add(me.group);
-  const hd = canHD(16384), zones = spots.flatMap(p => p.list.filter(s => walkable(s, foto) || flyable(s)).map(s => Object.assign(photoZone(s, walkable(s, foto) ? foto[s.panorama_url] : null, HOVER.includes(s.panorama_url)), { spot: p })));
+  const hd = canHD(16384), zones = spots.flatMap(p => p.list.filter(s => walkable(s, foto) || flyable(s)).map(s => Object.assign(photoZone(s, walkable(s, foto) ? lineOf(s, foto) : null, HOVER.includes(s.panorama_url)), { spot: p })));
   spots.forEach(p => { p.zone = zones.find(z => z.scene === p.walk); });
   const kit = tools(front, (x, y, z) => !active || active.hit(x, y, z)), guns = { api: gun('api'), air: gun('air') };
   Object.values(guns).forEach(g => { g.position.y = -.5; g.visible = false; me.hand.add(g); });
