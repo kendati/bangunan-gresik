@@ -17,7 +17,7 @@ Diperiksa 23 Desember 2026. "Emulator" berarti `node tools/serve.mjs --lokal`: d
 | Salinan statis saat database tidak terjangkau | Browser, dengan koneksi Supabase diblokir |
 | Lebar 375 px tanpa geser ke samping, publik dan dashboard | Emulator |
 
-## Dunia yang bisa dijalani (`#/dunia`)
+## Dunia yang bisa dijalani (`#/dunia`) Di peta, kartu tiap lokasi memuat "Masuk ke dunia" dan daftar foto lokasi itu yang bisa dimasuki; lokasi tanpa foto seperti itu tidak menampilkannya.
 
 - **Ruang foto.** Foto 360° setinggi pejalan dijadikan lantai dan dinding di koordinat aslinya. `assets/dunia/foto.json` berisi garis batas tanah dan bangunan tiap foto dalam `[yaw, pitch]`, dikunci dengan `panorama_url`. Foto baru muncul sebagai label biru sampai garisnya ditambahkan di sini.
 - **Terbang.** Foto udara menjadi area terbang; naik atau turun melewati batasnya menyambung ke foto lain di bangunan yang sama. Foto di daftar `HOVER` (`src/world/spots.js`) hanya bisa dijelajahi sambil melayang.
