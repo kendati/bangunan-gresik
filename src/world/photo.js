@@ -2,9 +2,9 @@ import * as T from '../../vendor/three.min.js';
 import { url } from '../lib/dom.js';
 import { toXZ, bearing, groundLine } from './geo.js';
 
-const smooth = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+T.ColorManagement.enabled = false; // warna foto dipakai apa adanya
 /** Foto 360 yang menjadi ruang: lantai datar sampai kaki bangunan, lalu dinding tegak dan langit. Foto diproyeksikan dari tempat kamera aslinya, jadi lantai dan dinding bergeser wajar saat orang berjalan. */
-export function photoZone(scene, line, { hd }) {
+export function photoZone(scene, line) {
   const H = scene.altitude_m, [x, z] = toXZ(scene.latitude, scene.longitude), reach = groundLine(line, H), N = 360;
   const P = [], I = [], ring = [];
   for (let i = 0; i < N; i++) {
@@ -24,23 +24,23 @@ export function photoZone(scene, line, { hd }) {
         gl_FragColor = vec4(texture2D(foto, vec2(atan(d.x, -d.z) / 6.2831853 + .5, atan(d.y, length(d.xz)) / 3.1415927 + .5)).rgb, 1.); }`
   });
   const mesh = new T.Mesh(g, mat); mesh.position.set(x, H, z); mesh.rotation.y = -scene.heading * Math.PI / 180; mesh.frustumCulled = false; mesh.visible = false;
-  let state = 0, dead = false; // 0 belum, 1 mengunduh, 2 siap
+  let ready = false, dead = false, have = '', job = null;
   async function put(src) {
-    const img = new Image(); img.crossOrigin = 'anonymous'; img.src = src; await img.decode(); if (dead) return;
+    const img = new Image(); img.crossOrigin = 'anonymous'; img.src = src; await img.decode(); if (dead || src !== have) return;
     const t = new T.Texture(img); t.minFilter = T.LinearFilter; t.generateMipmaps = false; t.wrapS = T.RepeatWrapping; t.needsUpdate = true;
     mat.uniforms.foto.value?.dispose(); mat.uniforms.foto.value = t;
   }
   const self = {
-    scene, mesh, x, z, H, get ready() { return state === 2; }, get alpha() { return mat.uniforms.a.value; }, set alpha(v) { mat.uniforms.a.value = v; mesh.visible = v > 0; },
+    scene, mesh, x, z, H, get ready() { return ready; }, get alpha() { return mat.uniforms.a.value; }, set alpha(v) { mat.uniforms.a.value = v; mesh.visible = v > 0; },
     /** Seberapa jauh posisi ini dari tengah foto; 1 berarti di kaki dindingnya. */
     ratio(px, pz) { const [b, r] = bearing(x, z, px, pz); return r / reach(b - scene.heading); },
-    weight(px, pz) { return state === 2 ? 1 - smooth(.74, .92, self.ratio(px, pz)) : 0; },
-    async load() {
-      if (state) return; state = 1;
-      try { await put(url(scene.panorama_sd_url || scene.panorama_url)); if (dead) return; state = 2; if (hd && scene.panorama_sd_url) await put(url(scene.panorama_url)); }
-      catch (e) { console.warn('Foto dunia gagal dimuat', scene.slug, e); if (state === 1) setTimeout(() => { state = 0; }, 15000); }
+    /** Foto ringan untuk area di dekat pemain, HD hanya untuk area yang sedang dijalani supaya memori HP cukup. */
+    load(sharp = false) {
+      const src = url(sharp || !scene.panorama_sd_url ? scene.panorama_url : scene.panorama_sd_url); if (src === have) return job;
+      const old = have; have = src;
+      return job = put(src).then(() => { if (!dead && src === have) ready = true; return true; }, e => { console.warn('Foto dunia gagal dimuat', scene.slug, e); if (src === have) have = ready ? old : ''; return false; });
     },
-    unload() { if (state === 2) { self.alpha = 0; mat.uniforms.foto.value?.dispose(); mat.uniforms.foto.value = null; state = 0; } },
+    unload() { if (!have) return; have = ''; job = null; ready = false; self.alpha = 0; mat.uniforms.foto.value?.dispose(); mat.uniforms.foto.value = null; },
     dispose() { dead = true; mat.uniforms.foto.value?.dispose(); g.dispose(); mat.dispose(); }
   };
   return self;

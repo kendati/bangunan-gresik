@@ -19,10 +19,10 @@ Diperiksa 23 Desember 2026. "Emulator" berarti `node tools/serve.mjs --lokal`: d
 
 ## Dunia yang bisa dijalani (`#/dunia`)
 
-- **Ruang foto.** Foto 360° setinggi pejalan dijadikan lantai dan dinding di koordinat aslinya. `assets/dunia/foto.json` berisi garis batas tanah dan bangunan tiap foto dalam `[yaw, pitch]`, dikunci dengan `panorama_url`. Foto baru muncul sebagai tiang biru sampai garisnya ditambahkan di sini.
+- **Ruang foto.** Foto 360° setinggi pejalan dijadikan lantai dan dinding di koordinat aslinya. `assets/dunia/foto.json` berisi garis batas tanah dan bangunan tiap foto dalam `[yaw, pitch]`, dikunci dengan `panorama_url`. Foto baru muncul sebagai label biru sampai garisnya ditambahkan di sini.
 - **Benda di dekat kamera** (orang, motor) tampak rebah di lantai, karena satu foto tidak menyimpan kedalaman. Foto tambahan setiap 5 sampai 10 m mengurangi hal ini.
-- **Di luar foto.** Tanah memakai citra satelit; bangunan dan jalan dari peta asli dalam radius sekitar 460 m dari tiap lokasi. Tinggi bangunan yang tidak tercatat adalah perkiraan. Data dibuat dengan `python tools/build_world.py`.
-- **Panorama Kuula, foto udara, dan ruang sempit** tampil sebagai tiang biru yang membuka tur 360°. Gambar Kuula berada di dalam iframe, jadi tidak bisa dijadikan ruang; unggah foto aslinya bila ingin bisa dijalani.
+- **Hanya foto asli.** Pengunjung tidak bisa keluar dari area foto; tidak ada bangunan atau tanah buatan. Pindah area lewat label, tepi foto, atau peta.
+- **Panorama Kuula, foto udara, dan ruang sempit** tampil sebagai label biru yang membuka tur 360°. Gambar Kuula berada di dalam iframe, jadi tidak bisa dijadikan ruang; unggah foto aslinya bila ingin bisa dijalani.
 - **three.min.js** dibuat dari three 0.188.0 dengan esbuild, hanya memuat kelas yang dipakai di `src/world` dan `src/pages/world.js`.
 
 ## Butuh pengaturan dari pemilik

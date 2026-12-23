@@ -29,15 +29,15 @@ Mode `--lokal` menjalankan migrasi yang sama di dalam memori. Data hilang saat s
 | --- | --- |
 | `src/pages`, `src/components` | Halaman dan komponen publik |
 | `src/viewer` | Penampil Pannellum, Kuula, dan model 3D dengan antarmuka yang sama |
-| `src/world` | Dunia yang bisa dijalani: ruang foto 360°, bangunan dan jalan dari peta, tokoh |
+| `src/world` | Dunia yang bisa dijalani: ruang foto 360° dan tokoh |
 | `src/admin` | Dashboard dan Hotspot Studio |
 | `src/services` | Akses Supabase dan validasi Kuula |
 | `supabase` | Migrasi database dan data awal |
 | `assets/panoramas` | Panorama dalam versi HD, ringan, dan thumbnail |
 | `assets/data/seed.json` | Salinan statis yang dipakai bila database tidak terjangkau |
-| `assets/dunia` | Bangunan dan jalan asli per petak (Overture Maps dan OpenStreetMap, ODbL), serta garis tanah foto (`foto.json`) |
+| `assets/dunia` | Garis tanah foto yang bisa dijalani (`foto.json`) |
 | `assets/logo` | Logo JESIKA (`jesika.png`, `jesika.webp`) dan ikon persegi (`ikon.png`) |
-| `tools` | Server lokal, penggabung foto drone, pembuat data awal, pembuat data dunia |
+| `tools` | Server lokal, penggabung foto drone, pembuat data awal |
 | `vendor` | Pannellum, Leaflet, supabase-js, model-viewer, Three.js, Font Awesome |
 
 ## Sumber data
@@ -45,4 +45,3 @@ Mode `--lokal` menjalankan migrasi yang sama di dalam memori. Data hilang saat s
 - Panorama: dokumentasi drone DJI milik pengelola. Koordinat dan arah kamera diambil dari metadata foto.
 - Profil dinas: https://dckpkp.gresikkab.go.id, dengan tautan sumber di halamannya.
 - Peta: OpenStreetMap dan Esri World Imagery.
-- Bangunan dan jalan di dunia: Overture Maps 2026-12-16.0, memuat data OpenStreetMap (ODbL).
