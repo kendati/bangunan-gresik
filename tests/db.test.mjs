@@ -120,7 +120,8 @@ test('seed.sql memenuhi semua aturan tabel dan aman dijalankan dua kali', async 
   await db.exec(sql); await db.exec(sql);
   const { rows: [r] } = await db.query('select (select count(*) from hotspots where title<>$1)::int h, (select count(*) from scenes)::int s', ['Pindah']);
   assert.equal(r.h, seed.hotspots.length); assert.equal(r.s, seed.scenes.length + 2 + 3);
-  assert.equal((await as('anon', `select 1 from buildings where not coord_verified and not is_sample and latitude is not null`)).length, 0);
+  // Koordinat perkiraan boleh tampil (diberi label di situs), asal sumbernya tercatat.
+  assert.equal((await as('anon', `select 1 from buildings where not coord_verified and not is_sample and latitude is not null and coord_source is null`)).length, 0);
 });
 test('undangan admin hanya berlaku setelah email terkonfirmasi, sekali pakai', async () => {
   const role = async n => (await db.query(`select role from profiles where email='${n}'`)).rows[0].role;

@@ -1,6 +1,6 @@
 /* global L */
 import { $, html, render, icon, url, modal, busy, toast, on, date } from '../lib/dom.js';
-import { hotspots, comments, commentPhoto, sendComment, reportComment, state } from '../services/api.js';
+import { hotspots, comments, commentPhoto, sendComment, reportComment, moderateComment, state } from '../services/api.js';
 import { openScene } from '../viewer/index.js';
 import { HOTSPOT } from '../viewer/types.js';
 import { needPano, needMap } from '../lib/libs.js';
@@ -55,13 +55,17 @@ export default async function tour(el, c, [slug, sceneSlug], qs) {
     modal(html`<h2>${h.title}</h2>${body ? body() : m && !doc ? html`<img class="full" src="${m}" alt="${h.title}">` : ''}${h.description && html`<p class="pre">${h.description}</p>`}<div class="row">${doc ? html`<a class="btn primary" href="${m}" target="_blank" rel="noopener">Buka dokumen</a>` : ''}${t && h.type !== 'kuula' ? html`<a class="btn primary" href="${t}" target="_blank" rel="noopener noreferrer">Buka ${new URL(t).hostname}</a>` : ''}</div>`, { cls: body || m ? 'wide' : '' });
   }
   async function openComment(k) {
-    const cat = c.categories.find(x => x.id === k.category_id), d = modal(html`<p class="meta">${cat?.name || 'Kenangan'}</p><h2>${k.title}</h2><div id="kphoto"></div><p class="pre">${k.content}</p><p class="meta">${k.nickname}, ${date(k.published_at || k.created_at)}</p><div class="row end"><button class="btn small" data-link>Salin link</button><button class="btn small" data-report>Laporkan</button></div>`);
-    $('[data-link]', d).onclick = () => share(k.title, `#/tur/${b.slug}/${scene.slug}?k=${k.id}`);
-    $('[data-report]', d).onclick = e => busy(e.currentTarget, async () => { await reportComment(k.id); d.close(); toast('Laporan diterima. Pengelola akan memeriksanya.'); });
+    const wait = k.moderation_status !== 'approved', cat = c.categories.find(x => x.id === k.category_id), d = modal(html`<p class="meta">${cat?.name || 'Kenangan'}</p><h2>${k.title}</h2><div id="kphoto"></div><p class="pre">${k.content}</p><p class="meta">${k.nickname}, ${date(k.published_at || k.created_at)}</p>${wait ? html`<p class="note">${k.moderation_status === 'rejected' ? 'Ditolak.' : 'Menunggu persetujuan.'} Hanya pengelola yang melihat ini.</p><div class="row end"><button class="btn primary" data-m="approved">Setujui</button>${k.moderation_status === 'pending' ? html`<button class="btn" data-m="rejected">Tolak</button>` : ''}</div>` : html`<div class="row end"><button class="btn small" data-link>Salin link</button><button class="btn small" data-report>Laporkan</button></div>`}`);
+    if (wait) on(d, 'click', '[data-m]', (e, t) => busy(t, async () => { Object.assign(k, await moderateComment(k.id, t.dataset.m)); cm = cm.filter(x => x.moderation_status !== 'rejected'); d.close(); count(); paint(); toast(k.moderation_status === 'approved' ? 'Kenangan disetujui dan sudah tampil.' : 'Kenangan ditolak.'); }));
+    else {
+      $('[data-link]', d).onclick = () => share(k.title, `#/tur/${b.slug}/${scene.slug}?k=${k.id}`);
+      $('[data-report]', d).onclick = e => busy(e.currentTarget, async () => { await reportComment(k.id); d.close(); toast('Laporan diterima. Pengelola akan memeriksanya.'); });
+    }
     if (k.photo_path) { const u = await commentPhoto(k.photo_path); if (u) render($('#kphoto', d), html`<img class="full" src="${u}" alt="Foto dari ${k.nickname}">`); }
   }
+  const count = () => { $('#memn', T).textContent = cm.filter(k => k.moderation_status === 'approved').length; };
   function paint() {
-    v.setHotspots([...hs.map(h => ({ ...h, onClick: openHotspot })), ...(showMem ? cm.map(k => ({ id: 'c' + k.id, type: 'memory', cls: 'hs-comment', icon: c.categories.find(x => x.id === k.category_id)?.icon || 'fa-heart', title: k.title, pitch: k.pitch, yaw: k.yaw, onClick: () => openComment(k) })) : []),
+    v.setHotspots([...hs.map(h => ({ ...h, onClick: openHotspot })), ...(showMem ? cm.map(k => ({ id: 'c' + k.id, type: 'memory', cls: k.moderation_status === 'approved' ? 'hs-comment' : 'hs-draft', icon: c.categories.find(x => x.id === k.category_id)?.icon || 'fa-heart', title: k.moderation_status === 'pending' ? 'Menunggu: ' + k.title : k.title, pitch: k.pitch, yaw: k.yaw, onClick: () => openComment(k) })) : []),
       ...(draft ? [{ id: 'draft', type: 'memory', cls: 'hs-draft', icon: 'fa-location-dot', title: 'Kenangan Anda di sini', ...draft }] : [])]);
   }
 
@@ -112,7 +116,7 @@ export default async function tour(el, c, [slug, sceneSlug], qs) {
   const q = (qs.get('v') || '').split(',').map(Number), start = q.length === 3 && q.every(Number.isFinite) ? { pitch: q[0], yaw: q[1], hfov: q[2] } : null;
   if (local) await needPano();
   if (dead) return;
-  const data = marks ? Promise.all([hotspots(scene.id), comments(scene.id)]).catch(e => { toast('Hotspot belum bisa dimuat: ' + e.message, true); return [[], []]; }) : hotspots(scene.id).then(h => [h, []], () => [[], []]);
+  const data = marks ? Promise.all([hotspots(scene.id), comments(scene.id, qs.get('k'))]).catch(e => { toast('Hotspot belum bisa dimuat: ' + e.message, true); return [[], []]; }) : hotspots(scene.id).then(h => [h, []], () => [[], []]);
   v = openScene(pano, scene, {
     startView: start, onPick: picked, onView: w => aim(w), onProgress: p => { $('#prog', T) && ($('#prog', T).value = p); }, onError: fail, onPost: p => { if (p?.title && !/^(DJI|IMG|PANO|DSC)[_-]/i.test(p.title)) $('.t-title h1', T).textContent = p.title; },
     onKuulaHotspot: h => { const own = hs.find(x => x.title === h.name); if (own) openHotspot(own); },
@@ -120,7 +124,7 @@ export default async function tour(el, c, [slug, sceneSlug], qs) {
       load.classList.add('done'); setTimeout(() => load.classList.contains('done') && load.remove(), 400);
       [hs, cm] = await data; if (dead) return;
       if (v.angular) {
-        paint(); $('#memn', T).textContent = cm.length;
+        paint(); count();
         const h = hs.find(x => x.id === qs.get('h')), k = cm.find(x => x.id === qs.get('k'));
         if (h || k) { v.look((h || k).pitch, (h || k).yaw); setTimeout(() => !dead && (h ? h.type !== 'scene' && openHotspot(h) : openComment(k)), 1000); }
       } else if (hs.length) { // Model 3D: titik sudut tidak bisa ditempel, jadi hotspot tampil sebagai daftar.

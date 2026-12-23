@@ -182,6 +182,26 @@ const gni = S('gedung-nasional-indonesia/tampak-atas'), alun = S(A);
 hs(gni.id, 'scene', 'Alun-Alun Gresik: Udara 40 m', -6, 64, { target_scene_id: alun.id, target_building_id: alun.building_id });
 hs(alun.id, 'scene', 'Gedung Nasional Indonesia (GNI)', 0, -170, { target_scene_id: gni.id, target_building_id: gni.building_id });
 
+// Posisi dan arah kompas foto Kuula, dicocokkan dengan citra satelit Esri lewat bangunan yang terlihat. Diisi setelah hotspot dihitung, karena bukan GPS.
+for (const [p, [latitude, longitude, heading]] of Object.entries({
+  'gelora-joko-samudro/depan-stadion': [-7.184855, 112.649242, 109],
+  'gelora-joko-samudro/udara-depan': [-7.184802, 112.649092, 109],
+  'gelora-joko-samudro/tengah-lapangan-60m': [-7.185371, 112.650766, 289],
+  'gelora-joko-samudro/tribun-vvip': [-7.185148, 112.650106, 289],
+  'gelora-joko-samudro/tribun': [-7.185206, 112.650283, 289],
+  'alun-alun-gresik/udara-40m': [-7.15719, 112.65603, 3],
+  'pendopo-rumah-dinas-bupati/udara-20m': [-7.158035, 112.65589, 10],
+  'pendopo-rumah-dinas-bupati/dalam-pendopo': [-7.15789, 112.65589, 10],
+  'gedung-nasional-indonesia/tampak-atas': [-7.16214, 112.65556, 304],
+  'pudak-galeri/tampak-atas': [-7.16039, 112.65487, 95],
+  'pudak-galeri/tampak-atas-pepohonan': [-7.16003, 112.65491, 82],
+  'gresik-universal-science/taman-selasar': [-7.280809, 112.442492, 344],
+  'gresik-universal-science/jalur-pejalan': [-7.281038, 112.442057, 140],
+  'gresik-universal-science/sisi-persawahan': [-7.281219, 112.442519, 90]
+})) Object.assign(S(p), { latitude, longitude, heading });
+for (const [slug, latitude, longitude] of [['gedung-nasional-indonesia', -7.16156, 112.65493], ['pendopo-rumah-dinas-bupati', -7.15789, 112.65589], ['pudak-galeri', -7.16039, 112.65487]])
+  Object.assign(B(slug), { latitude, longitude, coord_source: 'Citra satelit Esri, dicocokkan dengan panorama' });
+
 const off = 'https://dckpkp.gresikkab.go.id/';
 const site_settings = [
   { key: 'site', value: { title: 'JESIKA', subtitle: 'Jelajah Gresik Asyik', tagline: 'Melihat Gresik Lebih Dekat, Menjelajahi Setiap Sudutnya.',

@@ -36,7 +36,14 @@ async function load() {
 }
 
 export const hotspots = async scene => state.offline ? state.hotspots.filter(h => h.scene_id === scene) : run(db.from('hotspots').select('*').eq('scene_id', scene).eq('status', 'published').order('sort_order'));
-export const comments = async scene => state.offline ? [] : run(db.from('comments').select('*').eq('scene_id', scene).eq('moderation_status', 'approved').order('published_at', { ascending: false }).limit(200));
+/** Kenangan di satu scene. Pengelola yang sedang login juga menerima yang menunggu, dan `k` apa pun statusnya; RLS menolak itu untuk pengunjung. */
+export async function comments(scene, k) {
+  if (state.offline) return [];
+  const q = db.from('comments').select('*').eq('scene_id', scene), { data } = await db.auth.getSession();
+  const rows = await run((data.session ? q : q.eq('moderation_status', 'approved')).order('published_at', { ascending: false }).limit(200));
+  return rows.filter(c => c.moderation_status !== 'rejected' || c.id === k);
+}
+export const moderateComment = (id, moderation_status) => run(db.from('comments').update({ moderation_status }).eq('id', id).select().single());
 export const ratings = (building, { star, page = 0, size = 5 }) => {
   let q = db.from('ratings').select('*', { count: 'exact' }).eq('building_id', building).eq('moderation_status', 'approved');
   if (star) q = q.eq('rating', star);
