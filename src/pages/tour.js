@@ -98,7 +98,7 @@ export default async function tour(el, c, [slug, sceneSlug], qs) {
   // ------------------------------------------------------------ kontrol
   const act = {
     in: () => v.zoom?.(-12), out: () => v.zoom?.(12), reset: () => v.reset?.(), rotate: () => v.rotate(!v.rotating),
-    gyro: () => { const r = v.gyro?.(); if (r === null) return toast('Perangkat ini tidak punya sensor gerak, atau izinnya belum diberikan.', true); btn('gyro').setAttribute('aria-pressed', !!r); },
+    gyro: async () => { const r = await v.gyro?.(); if (r === null) return toast('Perangkat ini tidak punya sensor gerak, atau izinnya belum diberikan.', true); btn('gyro').setAttribute('aria-pressed', !!r); },
     full: () => { const b = !T.classList.contains('bare'); bare(b); if (b) document.documentElement.requestFullscreen?.().catch(() => {}); else if (document.fullscreenElement) document.exitFullscreen(); },
     info: () => modal(html`<h2>${b.name}</h2><p>${b.description}</p><p>${scene.description}</p><dl class="facts"><dt>Kategori</dt><dd>${b.category?.name}</dd><dt>Alamat</dt><dd>${b.address || 'Data belum tersedia'}</dd>${scene.altitude_m > 5 ? html`<dt>Tinggi kamera</dt><dd>sekitar ${Math.round(scene.altitude_m)} m dari titik lepas landas</dd>` : ''}</dl><a class="btn" href="#/bangunan/${b.slug}">Halaman lengkap dan ulasan</a>`),
     share: () => { const w = v.angular && v.view(); share(`${scene.title}, ${b.name}`, `#/tur/${b.slug}/${scene.slug}` + (w ? `?v=${w.pitch.toFixed(1)},${w.yaw.toFixed(1)},${w.hfov.toFixed(0)}` : '')); },
@@ -140,7 +140,7 @@ export default async function tour(el, c, [slug, sceneSlug], qs) {
       if (!pref('helped') && v.angular) { pref('helped', true); toast('Geser untuk melihat sekeliling. Tekan penanda untuk membukanya.'); }
     }
   });
-  v.onRotate = r => btn('rotate').setAttribute('aria-pressed', r);
+  v.onRotate = r => btn('rotate').setAttribute('aria-pressed', r); v.onGyro = r => btn('gyro').setAttribute('aria-pressed', r);
   if (!v.zoom) ['in', 'out'].forEach(a => { btn(a).hidden = true; });
   if (!v.reset) btn('reset').hidden = true;
   if (!v.gyro || !matchMedia('(pointer: coarse)').matches) btn('gyro').hidden = true;

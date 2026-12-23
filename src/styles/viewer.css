@@ -16,6 +16,6 @@
 #place{pointer-events:none}#place button{pointer-events:auto}
 @media(max-width:700px){.t-bottom{gap:.35rem}.t-bottom .btn:not(.primary){flex:1 1 auto;padding:.4rem .5rem;font-size:.84rem;white-space:nowrap}.mini{bottom:calc(7.4rem + env(safe-area-inset-bottom))}.t-ctl{top:36%}}
 .tour:has(.kuula-frame[src*="/collection/"]) .t-ctl{top:27%}
-.kuula-pins{overflow:hidden;pointer-events:none;touch-action:none}.kuula-pins .hs{position:absolute;left:0;top:0;pointer-events:auto;transition:transform .1s linear}.picking .kuula-pins{pointer-events:auto}
+.kuula-pins{overflow:hidden;pointer-events:none;touch-action:none}.kuula-pins .hs{position:absolute;left:0;top:0;pointer-events:auto;transition:transform .1s linear}.picking .kuula-pins,.kuula-pins.driven{pointer-events:auto}.kuula-pins.driven{cursor:grab}
 @media(max-width:700px){.tour .kuula-frame,.tour .kuula-pins{height:calc(100% - 64px - 7rem - env(safe-area-inset-top) - env(safe-area-inset-bottom))}}
 .bare .t-top,.bare .t-bottom,.bare .mini,.bare .strip,.bare .side,.bare .t-ctl .icon-btn:not([data-a=full]){display:none}.tour.bare .kuula-frame,.tour.bare .kuula-pins,.tour.bare model-viewer{top:0;height:100%}.tour.bare .t-ctl{top:auto;translate:none;bottom:calc(.8rem + env(safe-area-inset-bottom))}

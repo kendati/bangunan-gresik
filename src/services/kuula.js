@@ -27,3 +27,8 @@ export function fromScreen(c, x, y, w, h) {
 }
 export const toView = (c, w, h) => ({ pitch: -c.pitch, yaw: wrap(c.heading), hfov: deg(2 * Math.atan(w / 2 / focal(c, h))) });
 export const zoomFor = (hfov, w, h) => Math.max(-1, Math.min(1, (deg(2 * Math.atan(Math.tan(rad(hfov) / 2) * h / w)) - 80) / 40));
+/** Arah yang dihadap punggung HP, dari sudut DeviceOrientationEvent. Tidak bergantung pada layar tegak atau mendatar. */
+export function deviceView({ alpha, beta, gamma }) {
+  const a = rad(alpha), b = rad(beta), g = rad(gamma), x = -Math.cos(a) * Math.sin(g) - Math.sin(a) * Math.sin(b) * Math.cos(g), y = -Math.sin(a) * Math.sin(g) + Math.cos(a) * Math.sin(b) * Math.cos(g);
+  return { yaw: deg(Math.atan2(x, y)), pitch: deg(Math.asin(Math.max(-1, Math.min(1, -Math.cos(b) * Math.cos(g))))) };
+}

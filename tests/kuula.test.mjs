@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { parseKuula, toScreen, fromScreen, toView, zoomFor } from '../src/services/kuula.js';
+import { parseKuula, toScreen, fromScreen, toView, zoomFor, deviceView } from '../src/services/kuula.js';
 test('link Kuula dinormalkan', () => {
   assert.equal(parseKuula('https://kuula.co/post/L6xzw').url, 'https://kuula.co/share/L6xzw');
   assert.equal(parseKuula('https://www.kuula.co/share/collection/7abc?logo=1&fs=1').url, 'https://kuula.co/share/collection/7abc');
@@ -16,4 +16,9 @@ test('penanda Kuula menempel di titik yang diukur dari gambar', () => {
   const c = { heading: 350, pitch: 35, zoom: -.4 }, p = fromScreen(c, 1100, 90, W, H), [x, y] = toScreen(c, p, W, H);
   assert.ok(Math.hypot(x - 1100, y - 90) < .5);
   assert.ok(Math.abs(zoomFor(toView(c, W, H).hfov, W, H) + .4) < 1e-9);
+});
+test('arah HP dari sensor gerak', () => {
+  const is = (a, b, g, yaw, pitch) => { const w = deviceView({ alpha: a, beta: b, gamma: g }); assert.ok(Math.abs(w.pitch - pitch) < 1e-6 && Math.abs(((w.yaw - yaw + 540) % 360) - 180) < 1e-6, JSON.stringify(w)); };
+  is(0, 90, 0, 0, 0); is(90, 90, 0, -90, 0); is(0, 120, 0, 0, 30); is(0, 60, 0, 0, -30); // tegak: utara, barat, mendongak, menunduk
+  is(0, 0, -90, 90, 0); // mendatar
 });
