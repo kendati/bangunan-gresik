@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import { POSISI, walkable, flyable, settle, lineOf } from '../src/world/spots.js';
 import { toXZ, toLL, groundLine, bearing } from '../src/world/geo.js';
 const read = f => JSON.parse(fs.readFileSync(new URL('../assets/' + f, import.meta.url)));
 const near = (a, b, e = 1e-6) => assert.ok(Math.abs(a - b) < e, `${a} bukan ${b}`);
@@ -16,5 +17,11 @@ test('jarak kaki dinding dari garis tanah foto', () => {
 test('arah dan jarak antar titik', () => { near(bearing(0, 0, 0, -10)[0], 0); near(bearing(0, 0, 10, 0)[0], 90); near(bearing(0, 0, 3, 4)[1], 5); });
 test('garis tanah cocok dengan foto yang ada', () => {
   const foto = read('dunia/foto.json'), seed = read('data/seed.json');
-  for (const [k, line] of Object.entries(foto)) { const s = seed.scenes.find(x => x.panorama_url === k); assert.ok(s?.latitude && s.heading != null && s.altitude_m > 0, k); assert.ok(line.every(p => p.length === 2 && p[1] < 0), k); }
+  for (const [k, line] of Object.entries(foto)) { const s = seed.scenes.find(x => x.panorama_url === k); assert.ok((s?.latitude || POSISI[k]) && s.heading != null && s.altitude_m > 0, k); assert.ok(line.every(p => p.length === 2 && p[1] < 0), k); }
+});
+test('foto baru langsung bisa dimasuki, Kuula tidak', () => {
+  const b = { latitude: -7.1, longitude: 112.6 }, s = { provider: 'local_pannellum', panorama_url: 'https://x/baru.webp' }, t = settle(s, b);
+  assert.ok(walkable(s, {}) && !flyable(s)); assert.deepEqual([t.latitude, t.longitude, t.heading, t.altitude_m], [-7.1, 112.6, 0, 1.6]); near(groundLine(lineOf(t, {}), t.altitude_m)(77), 5);
+  const u = { ...s, altitude_m: 60 }; assert.ok(flyable(u) && !walkable(u, {}) && walkable(u, { [u.panorama_url]: [[0, -20]] }));
+  assert.ok(!walkable({ provider: 'kuula', kuula_url: 'https://kuula.co/share/x' }, {}));
 });

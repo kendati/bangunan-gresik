@@ -11,7 +11,7 @@ let cleanup, seq = 0, first = true;
 function header(active) {
   const link = (h, k, t) => html`<a href="${h}" ${active === k ? html`aria-current="page"` : ''}>${t}</a>`;
   render($('#header'), html`<div class="wrap bar"><a class="brand" href="#/"><img src="assets/logo/jesika-gelap.webp" width="121" height="65" alt="JESIKA, Jelajah Gresik Asyik"></a>
-    <nav aria-label="Utama">${link('#/', 'peta', 'Peta')}${link('#/dunia', 'dunia', 'Dunia')}${link('#/jelajah', 'jelajah', 'Jelajah')}${link('#/dckpkp', 'dckpkp', 'DCKPKP')}</nav></div>`);
+    <nav aria-label="Utama">${link('#/', 'peta', 'Peta')}${link('#/jelajah', 'jelajah', 'Jelajah')}${link('#/dckpkp', 'dckpkp', 'DCKPKP')}</nav></div>`);
 }
 function footer(c) {
   const d = c.settings.dckpkp || {}, k = d.contact || {};

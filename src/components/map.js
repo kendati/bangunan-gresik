@@ -1,7 +1,7 @@
 /* global L */
 import { html, icon, toast, url } from '../lib/dom.js';
 import { needMap } from '../lib/libs.js';
-import { photos, walkable, flyable } from '../world/spots.js';
+import { photos, walkable, enterable } from '../world/spots.js';
 
 export const layers = () => ({
   osm: L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>' }),
@@ -15,7 +15,7 @@ export async function buildingMap(el, buildings) {
   let me;
   /** Pilihan masuk ke dunia di foto milik lokasi ini. Kosong bila belum ada foto yang bisa dimasuki. */
   const enter = b => {
-    const list = [...b.scenes.filter(s => walkable(s, foto)), ...b.scenes.filter(s => !walkable(s, foto) && flyable(s))]; if (!list.length) return '';
+    const list = enterable(b, foto); if (!list.length) return '';
     const go = s => `#/dunia/${b.slug}/${s.slug}`, ic = s => icon(walkable(s, foto) ? 'fa-person-walking' : 'fa-feather');
     return html`<a class="btn enter-world small" href="${go(list[0])}">${ic(list[0])} Masuk ke dunia</a>${list.length > 1 ? html`<p>Atau mulai dari foto ini:</p><ul>${list.map(s => html`<li><a href="${go(s)}">${ic(s)} ${s.title}</a></li>`)}</ul>` : ''}`;
   };
