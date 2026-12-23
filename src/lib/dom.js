@@ -9,9 +9,9 @@ export const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 export const icon = n => html`<i class="fa-solid ${n}" aria-hidden="true"></i>`;
 export const on = (root, ev, sel, fn) => root.addEventListener(ev, e => { const t = e.target.closest?.(sel); if (t && root.contains(t)) fn(e, t); });
 
-/** Hanya https atau berkas situs ini, supaya data tidak bisa menyisipkan javascript: atau data:. */
+/** Hanya https, email, telepon, atau berkas situs ini, supaya data tidak bisa menyisipkan javascript: atau data:. */
 const base = new URL('../../', import.meta.url);
-export const url = u => /^https:\/\//i.test(u || '') || u?.startsWith(base.origin + '/') ? u : /^assets\//.test(u || '') ? new URL(u, base).href : '';
+export const url = u => /^(https:\/\/|mailto:|tel:)/i.test(u || '') || u?.startsWith(base.origin + '/') ? u : /^assets\//.test(u || '') ? new URL(u, base).href : '';
 
 export const date = d => new Date(d).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' });
 export const bytes = n => n > 1048576 ? (n / 1048576).toLocaleString('id-ID', { maximumFractionDigits: 1 }) + ' MB' : Math.ceil(n / 1024) + ' KB';

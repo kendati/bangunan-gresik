@@ -32,10 +32,17 @@ async function load() {
   }
   const st = Object.fromEntries(stats.map(s => [s.building_id, s])), cat = Object.fromEntries(categories.map(c => [c.id, c]));
   buildings = buildings.map(b => ({ ...b, category: cat[b.category_id], scenes: scenes.filter(s => s.building_id === b.id), cover_url: b.cover_url || scenes.find(s => s.building_id === b.id && s.thumbnail_url)?.thumbnail_url || 'assets/logo/ikon.png', stats: st[b.id] || { comment_count: 0, rating_count: 0, rating_avg: null, rating_dist: [0, 0, 0, 0, 0] } }));
-  return { categories, buildings, scenes, settings: Object.fromEntries(settings.map(s => [s.key, s.value])), bySlug: s => buildings.find(b => b.slug === s), byId: i => buildings.find(b => b.id === i), sceneById: i => scenes.find(s => s.id === i) };
+  const open = buildings.filter(b => !b.tour?.unlisted); // tur tidak terdaftar hanya terbuka lewat tautannya
+  return { categories, buildings: open, scenes: scenes.filter(s => open.some(b => b.id === s.building_id)), settings: Object.fromEntries(settings.map(s => [s.key, s.value])), bySlug: s => buildings.find(b => b.slug === s), byId: i => buildings.find(b => b.id === i), sceneById: i => scenes.find(s => s.id === i) };
 }
 
-export const hotspots = async scene => state.offline ? state.hotspots.filter(h => h.scene_id === scene) : run(db.from('hotspots').select('*').eq('scene_id', scene).eq('status', 'published').order('sort_order'));
+/** Hotspot satu scene, ditambah hotspot dari scene lain di lokasi yang sama yang ditandai tampil di semua foto. */
+export const hotspots = async (scene, siblings = [scene]) => {
+  const rows = state.offline ? state.hotspots.filter(h => siblings.includes(h.scene_id)) : await run(db.from('hotspots').select('*').in('scene_id', siblings).eq('status', 'published').order('sort_order'));
+  return rows.filter(h => h.scene_id === scene || h.style?.all && h.target_scene_id !== scene);
+};
+/** Catat kunjungan. Kunjungan pengelola yang sedang masuk tidak dihitung, dan kegagalannya tidak mengganggu tur. */
+export async function countView(scene) { if (!state.offline && !(await db.auth.getSession()).data.session) await db.rpc('view_scene', { p_scene: scene }); }
 /** Kenangan di satu scene. Pengelola yang sedang login juga menerima yang menunggu, dan `k` apa pun statusnya; RLS menolak itu untuk pengunjung. */
 export async function comments(scene, k) {
   if (state.offline) return [];

@@ -31,6 +31,13 @@ Di peta, kartu tiap lokasi memuat "Masuk ke dunia" dan daftar foto lokasi itu ya
 - **Panorama Kuula dan foto udara tanpa koordinat** tampil sebagai label biru yang membuka tur 360°. Gambar Kuula berada di dalam iframe, jadi tidak bisa dijadikan ruang; unggah foto aslinya bila ingin bisa dijalani.
 - **three.min.js** dibuat dari three 0.188.0 dengan esbuild, hanya memuat kelas yang dipakai di `src/world` dan `src/pages/world.js`.
 
+## Fitur studio setara Kuula
+
+- **Data.** Tampilan hotspot di `hotspots.style`, koreksi foto di `scenes.settings`, pengaturan tur di `buildings.tour` (semuanya JSON, kosong berarti bawaan). Migrasi `20261223000005` harus dijalankan sebelum kode ini tayang.
+- **Lantai dan dinding.** `src/viewer/flat.js` menaruh penanda di ruang CSS 3D dengan kamera yang sama, jadi berlaku untuk Pannellum dan Kuula. Benda di lapisan ini selalu di atas penanda biasa.
+- **Kunjungan.** Hanya jumlah per foto per hari; tidak ada data pengunjung.
+- **Tidak dibuat.** Mode VR, tur berkata sandi, terbit ke Google Street View, video dari tur, deskripsi AI, dan riwayat revisi permanen. Koreksi kemiringan tidak berlaku untuk panorama Kuula.
+
 ## Butuh pengaturan dari pemilik
 
 - Alamat redirect untuk tautan lupa kata sandi. Lihat [PEMASANGAN.md](PEMASANGAN.md).

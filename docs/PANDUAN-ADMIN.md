@@ -23,7 +23,23 @@
 3. Pilih jenis, isi judul dan data lain, tekan Pratinjau, lalu Simpan. Hotspot langsung tersimpan.
 4. Untuk mengedit, klik penandanya atau pilih dari daftar. Tombol Pindahkan titik memilih posisi baru. Status Nonaktif menyembunyikannya dari publik.
 
-Jenis yang tersedia: informasi, pindah lokasi, foto, video, audio, dokumentasi, Kuula, panorama luar, tautan, model 3D, dan cerita pilihan. Hotspot dan kenangan bisa ditempel di panorama biasa maupun Kuula. Untuk model 3D, hotspot tampil sebagai daftar di samping. Bila arah awal foto diubah di editor Kuula, titik yang sudah ditempel ikut bergeser.
+**Tampilan.** Buka bagian Tampilan untuk mengatur ukuran, kepekatan, putaran, warna, ikon sendiri, label, dan animasi. Posisi Rebah di lantai atau Menempel di dinding membuat penanda mengikuti perspektif foto. "Tampilkan di semua foto lokasi ini" cukup dibuat sekali. "Buka otomatis" membuka kartunya saat titik dimuat.
+
+**Cepat menyambung titik.** Seret gambar titik di bawah panorama ke dalam foto. Centang "Buat juga hotspot balik" supaya jalan pulangnya ikut dibuat; periksa letaknya sesudah itu.
+
+**Banyak sekaligus.** Centang beberapa hotspot, lalu pakai tombol di atas daftar atau papan ketik: H tambah, C salin, V tempel (boleh di scene lain), D duplikat, E ubah sekaligus, Delete hapus, Z urungkan, G garis bantu. Urungkan berlaku selama halaman itu belum ditinggalkan.
+
+Jenis yang tersedia: teks dan gambar tempel, informasi, pindah lokasi, foto, video, audio, dokumentasi, Kuula, panorama luar, tautan, model 3D, dan cerita pilihan. Hotspot dan kenangan bisa ditempel di panorama biasa maupun Kuula. Untuk model 3D, hotspot tampil sebagai daftar di samping. Bila arah awal foto diubah di editor Kuula, titik yang sudah ditempel ikut bergeser.
+
+## Pengaturan tur
+
+Berlaku untuk semua foto di satu bangunan: musik latar, layar pembuka, arah pandang yang dipertahankan saat pindah titik, putar otomatis, pindah titik otomatis, logo penutup kaki tripod, denah interaktif, dan status tidak terdaftar. Bagian Bagikan dan sematkan membuat kode untuk memasang tur di situs lain.
+
+Tidak terdaftar bukan pengaman: siapa pun yang punya tautannya bisa membuka, dan datanya tetap bisa dibaca lewat API.
+
+## Koreksi foto dan urutan
+
+Di Panorama dan scene, tombol Pratinjau dan koreksi mengatur kecerahan, kontras, warna, dan kemiringan tanpa mengubah berkas asli. Luruskan foto sebelum menaruh hotspot, karena titik yang sudah ada tidak ikut bergeser. Pilih satu bangunan untuk mengubah urutan titik atau mengunggah banyak panorama sekaligus.
 
 ## Moderasi
 
