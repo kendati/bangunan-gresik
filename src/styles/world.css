@@ -19,3 +19,4 @@
 .w-cross{position:absolute;left:50%;top:50%;width:22px;height:22px;translate:-50% -50%;border:2px solid #fff;border-radius:50%;box-shadow:0 0 0 1px #0008;pointer-events:none}.w-cross::after{content:"";position:absolute;inset:7px;border-radius:50%;background:#fff}
 .touch .w-tools{top:44%}.touch .w-fire{left:auto;top:auto;translate:none;right:5.8rem;bottom:calc(1.8rem + env(safe-area-inset-bottom));width:68px;height:68px;font-size:1.4rem}
 .world:has(.load) :is(.w-tools,.w-mini,.w-attr,.w-stick,.w-btns){visibility:hidden}
+.touch.flying .w-near{bottom:calc(14.8rem + env(safe-area-inset-bottom))}

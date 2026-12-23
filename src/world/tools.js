@@ -25,7 +25,7 @@ export function tools(scene, wall) {
   // Alfa negatif berarti cahaya: menambah terang, bukan menutupi.
   const mat = new T.ShaderMaterial({ transparent: true, premultipliedAlpha: true, depthWrite: false, uniforms: { px: { value: 600 } },
     vertexShader: 'attribute vec4 warna; attribute float besar; uniform float px; varying vec4 w; void main(){ w = warna; vec4 m = modelViewMatrix * vec4(position, 1.); gl_Position = projectionMatrix * m; gl_PointSize = clamp(besar * px / max(.1, -m.z), 0., 64.); }',
-    fragmentShader: 'varying vec4 w; void main(){ float r = length(gl_PointCoord - .5) * 2.; if (r > 1.) discard; float a = abs(w.a) * (1. - r * r); gl_FragColor = vec4((w.rgb + (1. - r) * (w.a < 0. ? .1 : .3)) * a, w.a < 0. ? 0. : a); }' });
+    fragmentShader: 'varying vec4 w; void main(){ float r = length(gl_PointCoord - .5) * 2.; if (r > 1.) discard; float a = abs(w.a) * (1. - r * r); gl_FragColor = vec4((w.rgb + (1. - r) * (w.a < 0. ? .1 : .3)) * a, w.a < 0. ? a * .6 : a); }' });
   const cloud = new T.Points(g, mat); cloud.frustumCulled = false; scene.add(cloud);
   const wetGeo = new T.CircleGeometry(1, 14).rotateX(-Math.PI / 2), wet = Array.from({ length: 40 }, () => { const m = new T.Mesh(wetGeo, new T.MeshBasicMaterial({ color: 0x0a1420, transparent: true, opacity: 0, depthWrite: false })); m.visible = false; scene.add(m); return m; });
   let next = 0, puddle = 0, wait = 0, hush = 0, rockets = [];
