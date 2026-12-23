@@ -17,6 +17,11 @@ export function kuulaProvider(root, scene, { onLoad, onError, onPost, onKuulaHot
   const msg = e => { if (e.source === f.contentWindow && e.data?.kuula && e.data.cmd === 'postready') { clearTimeout(wait); wait = setTimeout(start, 300); } };
   addEventListener('message', msg);
   const draw = () => { if (ready && cam) spots.forEach(s => { const p = post === home && toScreen(cam, s, ...size()); s.el.hidden = !p; if (p) s.el.style.transform = `translate(${p[0]}px,${p[1]}px)`; }); };
+  // Putaran bawaan Kuula tidak pernah dilaporkan arahnya, jadi penanda dan radar meleset. Karena itu kamera diputar dari sini.
+  let turn = 0;
+  const step = (t0, h) => { turn = requestAnimationFrame(t => { h = (h + Math.min(t - t0, 100) * .004) % 360; aim({ heading: h }); step(t, h); }); };
+  const touched = () => setTimeout(() => { if (spin && document.activeElement === f) self.rotate(false); });
+  addEventListener('blur', touched);
   const mine = fn => e => { if (e.frame === frame) fn(e.data); };
   const ev = { frameloaded: e => { if (e.element === f) { frame = e.frame; post = home = parseKuula(scene.kuula_url).post || e.data.posts[0]?.id; K.setAutoRotate(frame, 0); wait = setTimeout(start, 10000); } },
     orientation: mine(d => { cam = { heading: d.heading, pitch: d.pitch, zoom: d.zoom }; if (ready) { draw(); onView?.(self.view()); } }),
@@ -41,8 +46,8 @@ export function kuulaProvider(root, scene, { onLoad, onError, onPost, onKuulaHot
     look(pitch, yaw, hfov) { aim({ pitch: -pitch, heading: (yaw + 360) % 360, ...(hfov && { zoom: zoomFor(hfov, ...size()) }) }); },
     zoom(d) { if (cam) aim({ zoom: Math.max(-1, Math.min(1, cam.zoom + d / 40)) }); },
     reset: () => aim({ heading: 0, pitch: 0, zoom: 0 }),
-    rotate(b) { if (frame) { spin = b; K.setAutoRotate(frame, b ? .5 : 0); self.onRotate?.(b); } }, get rotating() { return spin; },
-    destroy() { dead = true; clearTimeout(slow); clearTimeout(wait); removeEventListener('message', msg); if (K) Object.entries(ev).forEach(([n, h]) => K.removeEventListener(n, h)); root.replaceChildren(); }
+    rotate(b) { if (cam) { spin = b; cancelAnimationFrame(turn); if (b) step(performance.now(), cam.heading); self.onRotate?.(b); } }, get rotating() { return spin; },
+    destroy() { dead = true; cancelAnimationFrame(turn); removeEventListener('blur', touched); clearTimeout(slow); clearTimeout(wait); removeEventListener('message', msg); if (K) Object.entries(ev).forEach(([n, h]) => K.removeEventListener(n, h)); root.replaceChildren(); }
   };
   return self;
 }

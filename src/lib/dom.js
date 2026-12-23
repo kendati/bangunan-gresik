@@ -21,7 +21,7 @@ export const slugify = s => norm(s).replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$
 export function toast(msg, bad = false) {
   let t = $('#toast');
   if (!t) { t = document.createElement('div'); t.id = 'toast'; t.setAttribute('role', 'status'); }
-  (document.fullscreenElement || document.body).append(t);
+  document.body.append(t);
   t.textContent = msg; t.className = 'show' + (bad ? ' bad' : '');
   clearTimeout(toast.t); toast.t = setTimeout(() => { t.className = ''; }, bad ? 6000 : 3500);
 }
@@ -31,7 +31,7 @@ export function modal(content, { cls = '', onClose } = {}) {
   const d = document.createElement('dialog');
   d.className = 'modal ' + cls;
   render(d, html`<button class="icon-btn modal-x" data-close aria-label="Tutup">${icon('fa-xmark')}</button><div class="modal-body">${content}</div>`);
-  (document.fullscreenElement || document.body).append(d);
+  document.body.append(d);
   d.addEventListener('click', e => { if (e.target === d || e.target.closest('[data-close]')) d.close(); });
   d.addEventListener('close', () => { d.remove(); onClose?.(); });
   d.showModal();

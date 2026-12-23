@@ -15,6 +15,7 @@ export const help = () => modal(html`<h2>Cara menjelajah</h2><dl class="help"><d
   <dt>${icon('fa-location-arrow')} Pindah lokasi</dt><dd>Tekan penanda panah di dalam panorama, atau pilih dari Daftar titik.</dd><dt>${icon('fa-info')} Hotspot</dt><dd>Tekan ikon lain untuk membuka informasi, foto, video, atau tautan.</dd>
   <dt>${icon('fa-heart')} Kenangan</dt><dd>Tekan Tambah kenangan, lalu tekan bagian panorama yang berarti bagi Anda. Tulisan tampil setelah diperiksa pengelola.</dd></dl><button class="btn primary" data-close>Mengerti</button>`);
 
+let clean = false; // layar penuh tetap menyala saat pindah titik
 export default async function tour(el, c, [slug, sceneSlug], qs) {
   const b = c.bySlug(slug), scene = sceneSlug ? b?.scenes.find(s => s.slug === sceneSlug) : b?.scenes[0];
   if (!scene) { document.body.classList.remove('touring'); render(el, html`<div class="wrap page"><h1>Panorama tidak ditemukan</h1><p>Titik ini mungkin sudah dipindahkan atau belum diterbitkan.</p><a class="btn primary" href="${b ? '#/bangunan/' + b.slug : '#/'}">${b ? 'Ke halaman ' + b.name : 'Lihat semua lokasi'}</a></div>`); return; }
@@ -98,7 +99,7 @@ export default async function tour(el, c, [slug, sceneSlug], qs) {
   const act = {
     in: () => v.zoom?.(-12), out: () => v.zoom?.(12), reset: () => v.reset?.(), rotate: () => v.rotate(!v.rotating),
     gyro: () => { const r = v.gyro?.(); if (r === null) return toast('Perangkat ini tidak punya sensor gerak, atau izinnya belum diberikan.', true); btn('gyro').setAttribute('aria-pressed', !!r); },
-    full: () => { if (document.fullscreenElement) document.exitFullscreen(); else if (T.requestFullscreen) T.requestFullscreen().catch(() => toast('Layar penuh ditolak browser.', true)); else toast('Browser ini tidak mendukung layar penuh.', true); },
+    full: () => { const b = !T.classList.contains('bare'); bare(b); if (b) document.documentElement.requestFullscreen?.().catch(() => {}); else if (document.fullscreenElement) document.exitFullscreen(); },
     info: () => modal(html`<h2>${b.name}</h2><p>${b.description}</p><p>${scene.description}</p><dl class="facts"><dt>Kategori</dt><dd>${b.category?.name}</dd><dt>Alamat</dt><dd>${b.address || 'Data belum tersedia'}</dd>${scene.altitude_m > 5 ? html`<dt>Tinggi kamera</dt><dd>sekitar ${Math.round(scene.altitude_m)} m dari titik lepas landas</dd>` : ''}</dl><a class="btn" href="#/bangunan/${b.slug}">Halaman lengkap dan ulasan</a>`),
     share: () => { const w = v.angular && v.view(); share(`${scene.title}, ${b.name}`, `#/tur/${b.slug}/${scene.slug}` + (w ? `?v=${w.pitch.toFixed(1)},${w.yaw.toFixed(1)},${w.hfov.toFixed(0)}` : '')); },
     help, scenes: t => { const s = $('#strip', T); s.hidden = !s.hidden; t.setAttribute('aria-expanded', !s.hidden); if (!s.hidden) $('[aria-current]', s)?.scrollIntoView({ inline: 'center', block: 'nearest' }); },
@@ -108,7 +109,12 @@ export default async function tour(el, c, [slug, sceneSlug], qs) {
   };
   on(T, 'click', '[data-a]', (e, t) => { if (load.isConnected && !['help', 'info', 'scenes', 'full'].includes(t.dataset.a)) return; act[t.dataset.a](t); });
   wireBookmarks(T);
-  const key = e => { if (e.key === 'Escape' && T.classList.contains('placing')) stopDraft(); else if (e.key.toLowerCase() === 'f' && !/INPUT|TEXTAREA|SELECT/.test(e.target.tagName) && !e.ctrlKey && !e.metaKey && !document.querySelector('dialog[open]')) act.full(); };
+  // Layar penuh hanya menyisakan panorama, hotspot, dan tombol keluar. iPhone tidak punya API layar penuh, di sana cukup tampilannya yang dibersihkan.
+  function bare(b) { clean = b; T.classList.toggle('bare', b); const t = btn('full'); t.setAttribute('aria-label', b ? 'Keluar dari layar penuh' : 'Layar penuh'); render(t, icon(b ? 'fa-compress' : 'fa-expand')); v?.resize?.(); }
+  const left = () => { if (!document.fullscreenElement) bare(false); };
+  document.addEventListener('fullscreenchange', left);
+  if (clean) bare(true);
+  const key = e => { if (e.key === 'Escape' && T.classList.contains('placing')) stopDraft(); else if (e.key === 'Escape' && T.classList.contains('bare') && !document.querySelector('dialog[open]')) act.full(); else if (e.key.toLowerCase() === 'f' && !/INPUT|TEXTAREA|SELECT/.test(e.target.tagName) && !e.ctrlKey && !e.metaKey && !document.querySelector('dialog[open]')) act.full(); };
   addEventListener('keydown', key);
 
   // ------------------------------------------------------------ pemuatan
@@ -141,5 +147,5 @@ export default async function tour(el, c, [slug, sceneSlug], qs) {
   if (hasGeo && (pref('mini') ?? matchMedia('(min-width: 900px)').matches)) act.mini(btn('mini'));
   const next = b.scenes[ix + 1];
   if (next?.thumbnail_url) new Image().src = url(next.thumbnail_url);
-  return () => { dead = true; removeEventListener('keydown', key); if (document.fullscreenElement) document.exitFullscreen(); mini?.remove(); v?.destroy(); };
+  return () => { dead = true; removeEventListener('keydown', key); document.removeEventListener('fullscreenchange', left); if (!location.hash.startsWith('#/tur/')) { clean = false; if (document.fullscreenElement) document.exitFullscreen(); } mini?.remove(); v?.destroy(); };
 }
