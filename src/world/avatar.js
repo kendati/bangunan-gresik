@@ -15,12 +15,14 @@ export function avatar() {
   const shade = new T.Mesh(new T.CircleGeometry(.42, 24).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ color: 0, transparent: true, opacity: .32, depthWrite: false })); shade.position.y = .02; g.add(shade);
   let phase = 0, amp = 0;
   return {
-    group: g,
+    group: g, hand: arms[1],
     /** v laju dalam m/detik, y tinggi lompatan. */
-    step(dt, v, y) {
+    step(dt, v, y, fly = false, aim = null) {
       phase += dt * (v > 5 ? 11 : 7.5) * (v > .2 ? 1 : 0); amp += ((y > .02 ? .5 : Math.min(1, v / 6) * .75) - amp) * Math.min(1, dt * 10);
       const s = Math.sin(phase) * amp; legs[0].rotation.x = s; legs[1].rotation.x = -s; arms[0].rotation.x = -s * .8; arms[1].rotation.x = s * .8;
-      body.position.y = y + Math.abs(Math.cos(phase)) * amp * .05; body.rotation.x = -Math.min(.14, v * .016); shade.scale.setScalar(1 / (1 + y));
+      body.position.y = y + Math.abs(Math.cos(phase)) * amp * .05; body.rotation.x = fly ? -Math.min(1.1, v * .11) : -Math.min(.14, v * .016); shade.scale.setScalar(1 / (1 + y)); shade.visible = y < 12;
+      if (fly) { legs[0].rotation.x = -.12 + Math.sin(phase * .3) * .08; legs[1].rotation.x = -.25; arms[0].rotation.x = -.25; arms[1].rotation.x = -.25; arms[0].rotation.z = -.35; } else arms[0].rotation.z = 0;
+      if (aim !== null) arms[1].rotation.x = Math.PI / 2 + aim - body.rotation.x;
     },
     dispose() { g.traverse(o => { o.geometry?.dispose(); o.material?.dispose(); }); }
   };

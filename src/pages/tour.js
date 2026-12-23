@@ -10,7 +10,7 @@ import { honeypot } from '../components/ratings.js';
 import { kuulaEmbed } from '../services/kuula.js';
 import { visit, pref } from '../lib/store.js';
 import { share } from './building.js';
-import { photos, walkable } from '../world/spots.js';
+import { photos, walkable, flyable } from '../world/spots.js';
 
 export const help = () => modal(html`<h2>Cara menjelajah</h2><dl class="help"><dt>${icon('fa-hand')} Memutar</dt><dd>Geser panorama dengan jari atau mouse. Di keyboard, pakai tombol panah.</dd><dt>${icon('fa-magnifying-glass-plus')} Zoom</dt><dd>Cubit layar, gulir roda mouse, atau tekan tombol + dan −.</dd>
   <dt>${icon('fa-location-arrow')} Pindah lokasi</dt><dd>Tekan penanda panah di dalam panorama, atau pilih dari Daftar titik.</dd><dt>${icon('fa-person-walking')} Jalan</dt><dd>Di titik yang punya tombol ini, Anda bisa berjalan di dalam fotonya.</dd><dt>${icon('fa-info')} Hotspot</dt><dd>Tekan ikon lain untuk membuka informasi, foto, video, atau tautan.</dd>
@@ -36,7 +36,7 @@ export default async function tour(el, c, [slug, sceneSlug], qs) {
     <div class="place" id="place" hidden><p>Tekan bagian panorama yang ingin Anda beri kenangan. Geser untuk memutar.</p><button class="btn small" data-a="cancel">Batal</button></div>
     <aside class="side" id="side" hidden></aside></div>`);
   const T = $('#tour', el), pano = $('#pano', el), load = $('#load', el), btn = a => $(`[data-a="${a}"]`, T);
-  photos().then(f => { const w = $('#walk', T); if (w && walkable(scene, f)) w.hidden = false; });
+  photos().then(f => { const w = $('#walk', T); if (w && (walkable(scene, f) || flyable(scene))) { w.hidden = false; if (!walkable(scene, f)) render(w, html`${icon('fa-feather')} Terbang`); } });
   let v, hs = [], cm = [], showMem = true, draft = null, dead = false, mini, cone;
 
   // ------------------------------------------------------------ hotspot

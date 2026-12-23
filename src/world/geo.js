@@ -7,14 +7,14 @@ export const toLL = (x, z) => [LAT0 - z / MZ, LON0 + x / MX];
 
 const FAR = 90;
 /** Jarak kaki dinding foto ke tiap arah. `line` berisi [yaw, pitch] batas tanah dengan bangunan atau pohon; H tinggi kamera di atas tanah. */
-export function groundLine(line, H) {
+export function groundLine(line, H, far = FAR) {
   const p = [...line].sort((a, b) => a[0] - b[0]), n = p.length;
   return yaw => {
     const y = ((yaw + 180) % 360 + 360) % 360 - 180;
     let i = p.findIndex(q => q[0] > y); if (i < 0) i = n;
     const a = p[(i + n - 1) % n], b = p[i % n], ya = i === 0 ? a[0] - 360 : a[0], yb = i === n ? b[0] + 360 : b[0];
     const t = yb === ya ? 0 : (y - ya) / (yb - ya);
-    return Math.min(FAR, H / Math.tan(rad(Math.max(1, -(a[1] + (b[1] - a[1]) * t)))));
+    return Math.min(far, H / Math.tan(rad(Math.max(1, -(a[1] + (b[1] - a[1]) * t)))));
   };
 }
 /** Arah (derajat, searah jarum jam dari utara) dan jarak dari a ke b. */
