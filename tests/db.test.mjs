@@ -135,3 +135,25 @@ test('undangan admin hanya berlaku setelah email terkonfirmasi, sekali pakai', a
   await db.exec(`insert into auth.users (id,email,email_confirmed_at) values ('00000000-0000-0000-0000-0000000000c2','lain@x.test',now())`);
   assert.equal(await role('lain@x.test'), 'user');
 });
+test('fitur studio: tampilan hotspot, teks, gambar tempel, dan tautan telepon divalidasi', async () => {
+  const add = (type, o = {}) => { const r = { scene_id: S, type, title: 'Studio', pitch: 0, yaw: 0, ...o }, k = Object.keys(r); return as('admin', `insert into hotspots (${k}) values (${k.map((_, i) => '$' + (i + 1))}) returning *`, Object.values(r)); };
+  const [t] = await add('text', { style: { size: 150, mode: 'lantai' } }); assert.equal(t.style.size, 150);
+  await add('sticker', { media_url: 'https://x.test/a.png' }); await assert.rejects(add('sticker'));
+  await add('link', { target_url: 'tel:+62311234567' }); await add('link', { target_url: 'mailto:a@b.id' });
+  await assert.rejects(add('kuula', { target_url: 'tel:123' })); await assert.rejects(add('link', { target_url: 'javascript:alert(1)' })); await assert.rejects(add('info', { style: '[]' }));
+  await db.exec(`delete from hotspots where title='Studio'`);
+});
+test('kunjungan: dihitung per scene terbit dan hanya dibaca pengelola', async () => {
+  for (let i = 0; i < 3; i++) await as('anon', 'select view_scene($1)', [S]);
+  await as('anon', 'select view_scene($1)', ['20000000-0000-0000-0000-000000000002']); // bangunannya draf
+  assert.deepEqual((await as('admin', 'select scene_id, total, month from scene_view_totals')).map(r => ({ ...r })), [{ scene_id: S, total: 3, month: 3 }]);
+  assert.equal((await as('user', 'select 1 from scene_views')).length, 0);
+  await assert.rejects(as('anon', 'select 1 from scene_views')); await assert.rejects(as('anon', `insert into scene_views (scene_id) values ('${S}')`));
+});
+test('media yang dipakai di pengaturan baru terhitung dipakai', async () => {
+  const u = 'https://x.test/musik.mp3'; await db.query(`insert into media_assets (kind,title,path,url,mime,size_bytes) values ('audio','m','m.mp3',$1,'audio/mpeg',1)`, [u]);
+  const used = async () => Number((await as('admin', 'select used from media_usage u join media_assets m on m.id=media_id where m.url=$1', [u]))[0].used);
+  assert.equal(await used(), 0);
+  await as('admin', 'update buildings set tour=$1 where id=$2', [{ audio: u }, B]); await as('admin', 'update scenes set settings=$1 where id=$2', [{ audio: u }, S]);
+  assert.equal(await used(), 2);
+});

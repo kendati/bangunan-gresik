@@ -1,11 +1,12 @@
 import { parseKuula, kuulaEmbed, toScreen, fromScreen, toView, zoomFor } from '../services/kuula.js';
 import { drawSpot } from './types.js';
 import { tilt } from './tilt.js';
+import { flatLayer, isFlat } from './flat.js';
 let api;
 const loadApi = () => api ||= new Promise((res, rej) => { const s = document.createElement('script'); s.src = 'https://static.kuula.io/api.js'; s.onload = () => res(window.KuulaPlayerAPI); s.onerror = rej; document.head.append(s); });
 
 /** Kuula berjalan di iframe. Arah pandangnya dilaporkan tiap 100 ms lewat Player API, jadi penanda digambar di lapisan sendiri di atasnya. */
-export function kuulaProvider(root, scene, { onLoad, onError, onPost, onKuulaHotspot, onView, onPick, startView }) {
+export function kuulaProvider(root, scene, { onLoad, onError, onPost, onKuulaHotspot, onView, onPick, startView, speed = 1 }) {
   const f = document.createElement('iframe'), pins = document.createElement('div');
   let K, frame = null, dead = false, cam = null, home = null, post = null, spots = [], picking = false, spin = false, drag = null, ready = false, queued = null, wait;
   pins.className = 'kuula-pins';
@@ -22,7 +23,7 @@ export function kuulaProvider(root, scene, { onLoad, onError, onPost, onKuulaHot
   // Selama diputar otomatis atau mengikuti gerak HP, lapisan penanda yang menerima geseran, supaya keduanya bisa jalan bersama.
   let turn = 0, head = 0;
   const drive = () => pins.classList.toggle('driven', spin || gyro.on);
-  const step = t0 => { turn = requestAnimationFrame(t => { if (!drag) { head = (head + Math.min(t - t0, 100) * .004) % 360; K.setHeading(frame, head); } step(t); }); };
+  const step = t0 => { turn = requestAnimationFrame(t => { if (!drag) { head = (head + Math.min(t - t0, 100) * .004 * speed) % 360; K.setHeading(frame, head); } step(t); }); };
   const gyro = tilt({ yaw: () => cam.heading, set: (y, p) => { K.setHeading(frame, (y + 360) % 360); K.setPitch(frame, -p); }, onChange: b => { if (b) self.rotate(false); drive(); self.onGyro?.(b); } });
   const mine = fn => e => { if (e.frame === frame) fn(e.data); };
   const ev = { frameloaded: e => { if (e.element === f) { frame = e.frame; post = home = parseKuula(scene.kuula_url).post || e.data.posts[0]?.id; K.setAutoRotate(frame, 0); wait = setTimeout(start, 10000); } },
@@ -30,7 +31,7 @@ export function kuulaProvider(root, scene, { onLoad, onError, onPost, onKuulaHot
     postloaded: mine(d => { post = d.id; draw(); onPost?.(d); }), hotspot: mine(d => onKuulaHotspot?.(d)) };
   f.onload = () => { if (!K) { clearTimeout(slow); onLoad(); } };
   loadApi().then(k => { K = k; if (!dead) Object.entries(ev).forEach(([n, h]) => K.addEventListener(n, h)); }, () => console.warn('Kuula Player API tidak dimuat; embed tetap tampil.'))
-    .finally(() => { if (!dead) { try { f.src = kuulaEmbed(scene.kuula_url); root.append(f, pins); } catch (e) { clearTimeout(slow); onError(e.message); } } });
+    .finally(() => { if (!dead) { try { f.src = kuulaEmbed(scene.kuula_url); root.prepend(f, pins); } catch (e) { clearTimeout(slow); onError(e.message); } } });
   // Saat menaruh titik, lapisan penanda menangkap klik; geseran diteruskan ke Kuula sebagai putaran kamera.
   pins.onpointerdown = e => { if ((picking || spin || gyro.on) && cam && e.isPrimary && !e.target.closest('.hs')) { drag = { x: e.clientX, y: e.clientY, cam, moved: false }; pins.setPointerCapture(e.pointerId); } };
   pins.onpointermove = e => {
@@ -46,14 +47,16 @@ export function kuulaProvider(root, scene, { onLoad, onError, onPost, onKuulaHot
   const self = {
     kind: 'kuula', angular: true, resize: draw,
     view: () => ready && cam && toView(cam, ...size()),
-    setHotspots(list) { spots = list.map(s => { const el = document.createElement('div'); el.className = `hs hs-${s.type} ${s.cls || ''}`; el.hidden = true; drawSpot(el, s, () => { if (!picking) s.onClick?.(s); }); return { ...s, el }; }); pins.replaceChildren(...spots.map(s => s.el)); draw(); },
+    at(e) { const r = pins.getBoundingClientRect(); return ready && cam ? fromScreen(cam, e.clientX - r.left, e.clientY - r.top, ...size()) : null; },
+    setHotspots(list) { flat.set(list.filter(isFlat).map(s => { const el = document.createElement('div'); el.className = `hs hs-${s.type} ${s.cls || ''}`; drawSpot(el, s, () => { if (!picking) s.onClick?.(s); }); return [s, el]; })); spots = list.filter(s => !isFlat(s)).map(s => { const el = document.createElement('div'); el.className = `hs hs-${s.type} ${s.cls || ''}`; el.hidden = true; drawSpot(el, s, () => { if (!picking) s.onClick?.(s); }); return { ...s, el }; }); pins.replaceChildren(...spots.map(s => s.el)); draw(); },
     pick(b) { picking = b; root.classList.toggle('picking', b); if (b) { self.rotate(false); gyro.stop(); if (post !== home) K.load(frame, home); } },
     look(pitch, yaw, hfov) { aim({ pitch: -pitch, heading: (yaw + 360) % 360, ...(hfov && { zoom: zoomFor(hfov, ...size()) }) }); },
     zoom(d) { if (cam) aim({ zoom: Math.max(-1, Math.min(1, cam.zoom + d / 40)) }); },
     reset: () => aim({ heading: 0, pitch: 0, zoom: 0 }),
     rotate(b) { if (cam) { if (b) gyro.stop(); spin = b; cancelAnimationFrame(turn); if (b) { head = cam.heading; step(performance.now()); } drive(); self.onRotate?.(b); } }, get rotating() { return spin; },
     gyro: async () => cam ? gyro.toggle() : null,
-    destroy() { dead = true; cancelAnimationFrame(turn); gyro.stop(); clearTimeout(slow); clearTimeout(wait); removeEventListener('message', msg); if (K) Object.entries(ev).forEach(([n, h]) => K.removeEventListener(n, h)); root.replaceChildren(); }
+    destroy() { dead = true; cancelAnimationFrame(turn); gyro.stop(); flat.destroy(); clearTimeout(slow); clearTimeout(wait); removeEventListener('message', msg); if (K) Object.entries(ev).forEach(([n, h]) => K.removeEventListener(n, h)); root.replaceChildren(); }
   };
+  const flat = flatLayer(root, () => post === home && self.view());
   return self;
 }
