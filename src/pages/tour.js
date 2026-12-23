@@ -15,7 +15,7 @@ export const help = () => modal(html`<h2>Cara menjelajah</h2><dl class="help"><d
   <dt>${icon('fa-location-arrow')} Pindah lokasi</dt><dd>Tekan penanda panah di dalam panorama, atau pilih dari Daftar titik.</dd><dt>${icon('fa-info')} Hotspot</dt><dd>Tekan ikon lain untuk membuka informasi, foto, video, atau tautan.</dd>
   <dt>${icon('fa-heart')} Kenangan</dt><dd>Tekan Tambah kenangan, lalu tekan bagian panorama yang berarti bagi Anda. Tulisan tampil setelah diperiksa pengelola.</dd></dl><button class="btn primary" data-close>Mengerti</button>`);
 
-let clean = false; // layar penuh tetap menyala saat pindah titik
+let clean = false, motion = false; // layar penuh dan giroskop tetap menyala saat pindah titik
 export default async function tour(el, c, [slug, sceneSlug], qs) {
   const b = c.bySlug(slug), scene = sceneSlug ? b?.scenes.find(s => s.slug === sceneSlug) : b?.scenes[0];
   if (!scene) { document.body.classList.remove('touring'); render(el, html`<div class="wrap page"><h1>Panorama tidak ditemukan</h1><p>Titik ini mungkin sudah dipindahkan atau belum diterbitkan.</p><a class="btn primary" href="${b ? '#/bangunan/' + b.slug : '#/'}">${b ? 'Ke halaman ' + b.name : 'Lihat semua lokasi'}</a></div>`); return; }
@@ -128,6 +128,7 @@ export default async function tour(el, c, [slug, sceneSlug], qs) {
     onKuulaHotspot: h => { const own = hs.find(x => x.title === h.name); if (own) openHotspot(own); },
     async onLoad() {
       load.classList.add('done'); setTimeout(() => load.classList.contains('done') && load.remove(), 400);
+      if (motion) v.gyro?.();
       [hs, cm] = await data; if (dead) return;
       if (v.angular) {
         paint(); count();
@@ -140,12 +141,12 @@ export default async function tour(el, c, [slug, sceneSlug], qs) {
       if (!pref('helped') && v.angular) { pref('helped', true); toast('Geser untuk melihat sekeliling. Tekan penanda untuk membukanya.'); }
     }
   });
-  v.onRotate = r => btn('rotate').setAttribute('aria-pressed', r); v.onGyro = r => btn('gyro').setAttribute('aria-pressed', r);
+  v.onRotate = r => btn('rotate').setAttribute('aria-pressed', r); v.onGyro = r => { if (!dead) motion = r; btn('gyro').setAttribute('aria-pressed', r); };
   if (!v.zoom) ['in', 'out'].forEach(a => { btn(a).hidden = true; });
   if (!v.reset) btn('reset').hidden = true;
   if (!v.gyro || !matchMedia('(pointer: coarse)').matches) btn('gyro').hidden = true;
   if (hasGeo && (pref('mini') ?? matchMedia('(min-width: 900px)').matches)) act.mini(btn('mini'));
   const next = b.scenes[ix + 1];
   if (next?.thumbnail_url) new Image().src = url(next.thumbnail_url);
-  return () => { dead = true; removeEventListener('keydown', key); document.removeEventListener('fullscreenchange', left); if (!location.hash.startsWith('#/tur/')) { clean = false; if (document.fullscreenElement) document.exitFullscreen(); } mini?.remove(); v?.destroy(); };
+  return () => { dead = true; removeEventListener('keydown', key); document.removeEventListener('fullscreenchange', left); if (!location.hash.startsWith('#/tur/')) { clean = motion = false; if (document.fullscreenElement) document.exitFullscreen(); } mini?.remove(); v?.destroy(); };
 }

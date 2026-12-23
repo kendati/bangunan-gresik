@@ -1,5 +1,6 @@
 import { url } from '../lib/dom.js';
 import { drawSpot } from './types.js';
+import { tilt } from './tilt.js';
 
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const maxTexture = (() => { const g = document.createElement('canvas').getContext('webgl'); const n = g?.getParameter(g.MAX_TEXTURE_SIZE) || 0; g?.getExtension('WEBGL_lose_context')?.loseContext(); return n; })();
@@ -23,7 +24,7 @@ export function pannellumProvider(root, scene, { onLoad, onError, onView, onPick
       const old = v, oldEl = layer;
       if (old && !first) { const c = { pitch: old.getPitch(), yaw: old.getYaw(), hfov: old.getHfov() }; nv.lookAt(c.pitch, c.yaw, c.hfov, false); }
       v = nv; layer = el; el.classList.add('on');
-      spots.forEach(add);
+      spots.forEach(add); v.getConfig().draggable = !gyro.on;
       setTimeout(() => { old?.destroy(); oldEl?.remove(); }, 900);
       if (first) {
         onLoad();
@@ -38,11 +39,16 @@ export function pannellumProvider(root, scene, { onLoad, onError, onView, onPick
   }
   const coords = e => { const [pitch, yaw] = v.mouseEventToCoords(e); return { pitch: +pitch.toFixed(2), yaw: +(((yaw + 540) % 360) - 180).toFixed(2) }; };
   // Mode penempatan: hanya klik di tempat yang dihitung, geseran tetap memutar kamera.
-  const pd = e => { held = true; down = picking && e.isPrimary ? [e.clientX, e.clientY] : null; };
+  const pd = e => { held = true; if (gyro.on && e.isPrimary && !e.target.closest('.hs')) x0 = e.clientX; down = picking && e.isPrimary ? [e.clientX, e.clientY] : null; };
   const pu = e => { if (down && Math.hypot(e.clientX - down[0], e.clientY - down[1]) < 8 && v?.isLoaded()) onPick?.(coords(e)); down = null; };
   // Putaran sendiri, bukan milik Pannellum: yang itu mati saat digeser dan mengembalikan zoom.
   let held = false, turn = 0, rest = 0;
-  const free = () => { held = false; };
+  // Pannellum mematikan giroskop begitu disentuh, jadi selama mode itu geserannya diurus di sini.
+  let x0 = null;
+  const gyro = tilt({ yaw: () => v.getYaw(), set: (y, p) => { v.setPitch(p, false); v.setYaw(y, false); }, onChange: b => { if (b) api.rotate(false); if (v?.getConfig) v.getConfig().draggable = !b; root.style.touchAction = b ? 'none' : ''; api.onGyro?.(b); } });
+  const pm = e => { if (x0 !== null && e.isPrimary) { gyro.nudge((x0 - e.clientX) * v.getHfov() / root.clientWidth); x0 = e.clientX; } };
+  root.addEventListener('pointermove', pm, true);
+  const free = () => { held = false; x0 = null; };
   const step = t0 => { turn = requestAnimationFrame(t => { if (!held && t > rest && v?.isLoaded?.()) v.setYaw(v.getYaw() + Math.min(t - t0, 100) * .002, false); step(t); }); };
   addEventListener('pointerup', free); addEventListener('pointercancel', free);
   root.addEventListener('pointerdown', pd, true); root.addEventListener('pointerup', pu, true);
@@ -52,15 +58,15 @@ export function pannellumProvider(root, scene, { onLoad, onError, onView, onPick
   const api = {
     kind: 'local_pannellum', angular: true, view,
     setHotspots(list) { spots.forEach((_, id) => v?.removeHotSpot(id)); spots = new Map(list.map(s => [s.id, s])); spots.forEach(add); },
-    pick(b) { picking = b; root.classList.toggle('picking', b); if (b) api.rotate(false); },
+    pick(b) { picking = b; root.classList.toggle('picking', b); if (b) { api.rotate(false); gyro.stop(); } },
     look: (p, y, h) => { rest = performance.now() + 1000; v?.lookAt(p, y, h ?? v.getHfov(), reduced ? false : 900); },
     zoom: d => v?.setHfov(Math.max(35, Math.min(120, v.getHfov() + d)), 250),
     reset: () => api.look(scene.initial_pitch, scene.initial_yaw, scene.initial_hfov),
-    rotate(b) { rotating = b; cancelAnimationFrame(turn); if (b) { if (v?.isOrientationActive?.()) { v.stopOrientation(); api.onGyro?.(false); } step(performance.now()); } api.onRotate?.(b); },
+    rotate(b) { rotating = b; cancelAnimationFrame(turn); if (b) { gyro.stop(); step(performance.now()); } api.onRotate?.(b); },
     get rotating() { return rotating; },
-    gyro() { if (!v?.isOrientationSupported()) return null; if (v.isOrientationActive()) { v.stopOrientation(); return false; } api.rotate(false); v.startOrientation(); return true; },
+    gyro: async () => v?.isLoaded?.() ? gyro.toggle() : null,
     resize: () => v?.resize(),
-    destroy() { dead = true; clearInterval(tick); cancelAnimationFrame(turn); removeEventListener('pointerup', free); removeEventListener('pointercancel', free); root.removeEventListener('pointerdown', pd, true); root.removeEventListener('pointerup', pu, true); try { v?.destroy(); } catch { /* belum selesai dimuat */ } root.replaceChildren(); }
+    destroy() { dead = true; clearInterval(tick); cancelAnimationFrame(turn); gyro.stop(); root.removeEventListener('pointermove', pm, true); removeEventListener('pointerup', free); removeEventListener('pointercancel', free); root.removeEventListener('pointerdown', pd, true); root.removeEventListener('pointerup', pu, true); try { v?.destroy(); } catch { /* belum selesai dimuat */ } root.replaceChildren(); }
   };
   mount(url(scene.panorama_sd_url || scene.panorama_url), startView || { pitch: scene.initial_pitch, yaw: scene.initial_yaw, hfov: scene.initial_hfov }, true);
   return api;
