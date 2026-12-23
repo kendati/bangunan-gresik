@@ -18,8 +18,8 @@ function login(msg) {
   $('[data-r]', f).onclick = e => { if (!f.email.reportValidity()) return; busy(e.currentTarget, async () => { const { error } = await db.auth.resetPasswordForEmail(f.email.value.trim(), { redirectTo: location.href.split('#')[0] }); if (error) throw new Error('Email pemulihan belum terkirim. Coba lagi nanti.'); toast('Jika email terdaftar, tautan pemulihan sudah dikirim.'); }); };
 }
 function newPassword() {
-  render(app, html`<main class="login"><form><h1>Buat kata sandi baru</h1><label class="field">Kata sandi baru<input type="password" name="p" required minlength="10" autocomplete="new-password"><small>Minimal 10 karakter.</small></label><button class="btn primary">Simpan kata sandi</button></form></main>`);
-  const f = $('form', app); f.onsubmit = e => { e.preventDefault(); busy($('.primary', f), async () => { const { error } = await db.auth.updateUser({ password: f.p.value }); if (error) throw new Error('Kata sandi ditolak: ' + error.message); recovering = false; location.hash = ''; await start(); }); };
+  render(app, html`<main class="login"><form><h1>Buat kata sandi baru</h1><label class="field">Kata sandi baru<input type="password" name="p" required minlength="10" autocomplete="new-password"><small>Minimal 10 karakter.</small></label><button class="btn primary">Simpan kata sandi</button>${me && html`<button type="button" class="link" data-b>Batal</button>`}</form></main>`);
+  const f = $('form', app); if (me) $('[data-b]', f).onclick = start; f.onsubmit = e => { e.preventDefault(); busy($('.primary', f), async () => { const { error } = await db.auth.updateUser({ password: f.p.value }); if (error) throw new Error('Kata sandi ditolak: ' + error.message); recovering = false; location.hash = ''; await start(); toast('Kata sandi tersimpan.'); }); };
 }
 async function start() {
   let { data } = await db.auth.getUser();
@@ -36,8 +36,8 @@ async function start() {
     $('[data-out]', app).onclick = out; return;
   }
   render(app, html`<div class="studio"><aside class="rail" id="rail"><a class="brand" href="#/"><img src="${site}assets/logo/ikon.png" width="38" height="38" alt=""><span>Studio</span></a><nav aria-label="Menu admin">${NAV.map(([g, items]) => { const v = items.filter(i => !i[4] || me.role === 'admin'); return v.length ? html`<h2>${g}</h2>${v.map(([k, t, ic]) => html`<a href="#/${k}" data-k="${k}">${icon(ic)}<span>${t}</span></a>`)}` : ''; })}</nav>
-    <div class="who"><strong>${me.display_name || me.email}</strong><span>${me.role}</span><div class="row"><a class="btn small" href="${site}" target="_blank">Lihat situs</a><button class="btn small" data-out>Keluar</button></div></div></aside><div class="work"><button class="icon-btn menu" aria-expanded="false" aria-controls="rail" aria-label="Menu">${icon('fa-bars')}</button><main id="view" tabindex="-1"></main></div></div>`);
-  $('[data-out]', app).onclick = out;
+    <div class="who"><strong>${me.display_name || me.email}</strong><span>${me.role}</span><div class="row"><a class="btn small" href="${site}" target="_blank">Lihat situs</a><button class="btn small" data-out>Keluar</button><button class="btn small" data-p>Atur kata sandi</button></div></div></aside><div class="work"><button class="icon-btn menu" aria-expanded="false" aria-controls="rail" aria-label="Menu">${icon('fa-bars')}</button><main id="view" tabindex="-1"></main></div></div>`);
+  $('[data-out]', app).onclick = out; $('[data-p]', app).onclick = newPassword;
   const menu = $('.menu', app), rail = $('#rail', app), tog = o => { rail.classList.toggle('open', o); menu.setAttribute('aria-expanded', o); };
   menu.onclick = () => tog(!rail.classList.contains('open')); on(rail, 'click', 'a', () => tog(false)); rail.onkeydown = e => { if (e.key === 'Escape') { tog(false); menu.focus(); } };
   route();

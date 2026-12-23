@@ -37,6 +37,7 @@ async function emulator() {
   for (const [i, n] of ['admin', 'editor', 'warga'].entries()) { const id = `00000000-0000-4000-8000-00000000000${i + 1}`; users[id] = `${n}@lokal.test`; await db.query('insert into auth.users values ($1,$2)', [id, users[id]]); if (n !== 'warga') await db.query('update profiles set role=$1 where id=$2', [n, id]); }
   const id = s => { if (!/^[a-z_]+$/.test(s)) throw new Error('nama tidak valid: ' + s); return `"${s}"`; };
   const user = i => ({ id: i, aud: 'authenticated', role: 'authenticated', email: users[i], app_metadata: { provider: 'email' }, user_metadata: {}, created_at: new Date().toISOString() });
+  const sandi = {};
   const b64 = o => Buffer.from(JSON.stringify(o)).toString('base64url');
   return async (q, r, u) => {
     const chunks = []; for await (const c of q) chunks.push(c);
@@ -45,7 +46,8 @@ async function emulator() {
     const p = u.pathname.split('/').slice(3), body = () => JSON.parse(raw.toString() || '{}');
     try {
       if (u.pathname.startsWith('/auth/')) {
-        if (p[0] === 'token') { const b = body(), i = u.searchParams.get('grant_type') === 'refresh_token' ? b.refresh_token : Object.keys(users).find(k => users[k] === b.email && b.password === PW); if (!users[i]) return J(r, 400, { code: 400, error_code: 'invalid_credentials', msg: 'Invalid login credentials' }); const exp = Math.floor(Date.now() / 1000) + 3600; return J(r, 200, { access_token: `${b64({ alg: 'none', typ: 'JWT' })}.${b64({ sub: i, exp, role: 'authenticated' })}.x`, token_type: 'bearer', expires_in: 3600, expires_at: exp, refresh_token: i, user: user(i) }); }
+        if (p[0] === 'token') { const b = body(), i = u.searchParams.get('grant_type') === 'refresh_token' ? b.refresh_token : Object.keys(users).find(k => users[k] === b.email && b.password === (sandi[k] ?? PW)); if (!users[i]) return J(r, 400, { code: 400, error_code: 'invalid_credentials', msg: 'Invalid login credentials' }); const exp = Math.floor(Date.now() / 1000) + 3600; return J(r, 200, { access_token: `${b64({ alg: 'none', typ: 'JWT' })}.${b64({ sub: i, exp, role: 'authenticated' })}.x`, token_type: 'bearer', expires_in: 3600, expires_at: exp, refresh_token: i, user: user(i) }); }
+        if (p[0] === 'user' && q.method === 'PUT' && sub) sandi[sub] = body().password;
         if (p[0] === 'user') return sub ? J(r, 200, user(sub)) : J(r, 401, { msg: 'no' });
         return J(r, p[0] === 'logout' ? 204 : 501);
       }
