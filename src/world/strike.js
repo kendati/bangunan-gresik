@@ -42,6 +42,8 @@ export function strike(scene, sound, hear) {
     const d = Math.hypot(x - eye.x, y - eye.y, z - eye.z); waves.push({ t: Math.min(1.2, d / 343), k: clamp(k * 90 * S / (d + 30), .18, 1.3) });
   }
   return {
+    /** Uap tipis dari ujung sayap saat menikung tajam. */
+    vapor(x, y, z, a) { put(x, y, z, 0, 0, 0, .35 + a * .5, .14, .5, -1, 0, 0); },
     set px(v) { mat.uniforms.px.value = v; }, get hits() { return hits; }, blast,
     /** Siapkan sasaran di sekitar foto udara setinggi `h`; null menyembunyikannya. */
     field(z) { on = !!z; if (!z) { targets.forEach(t => { t.o.visible = false; }); return; } ({ x: X, z: Z, H } = z); S = clamp(H / 55, .7, 2.4); hits = 0; targets.forEach(t => place(t, true)); },
@@ -63,7 +65,7 @@ export function strike(scene, sound, hear) {
         const hit = r.target && far < Math.max(4 * S, go * 1.2);
         if (!hit && r.t < (r.target ? 7 : 1.8)) continue;
         if (hit) { hits++; r.target.o.visible = false; r.target.wait = 3; blast(r.target.x, r.target.y, r.target.z, 1.15, eye); } else blast(r.x, r.y, r.z, .9, eye);
-        scene.remove(r.m); r.m.traverse(o => { o.geometry?.dispose(); o.material?.dispose(); }); flying.splice(i, 1);
+        scene.remove(r.m); flying.splice(i, 1);
       }
       for (let i = bits.length - 1; i >= 0; i--) { const b = bits[i]; b.t -= dt; b.vy -= 9.8 * dt; b.x += b.vx * dt; b.y += b.vy * dt; b.z += b.vz * dt; put(b.x, b.y, b.z, 0, .4, 0, rnd(.7, 1.3), .7 * b.s, 2.2 * b.s, .7, .5, 0); if (b.t <= 0) bits.splice(i, 1); }
       for (let i = waves.length - 1; i >= 0; i--) { const w = waves[i]; if ((w.t -= dt) > 0) continue; sound.play('blast', w.k); hear(w.k); waves.splice(i, 1); }

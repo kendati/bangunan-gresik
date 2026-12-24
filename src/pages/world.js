@@ -86,7 +86,7 @@ export default async function world(el, c, [slug, sceneSlug]) {
     if (ride === 'jet') { leave(); P.v = 0; return; } if (ride || going || lift) return;
     const sky = live.filter(z => z.air && !z.hover && z.H >= 30); let z = active;
     if (!sky.includes(z)) { const fit = q => Math.abs(Math.log(q.H / 90)); z = sky.filter(q => q.spot.b === active.spot.b).sort((a, b) => fit(a) - fit(b))[0] || sky.sort((a, b) => dist(a) - dist(b))[0]; if (!z) return toast('Belum ada foto udara untuk jet.'); await visit(z.spot, z); if (dead || active !== z) return; }
-    if (tool) equip(tool); wreck = null; ride = 'jet'; setFly(true); P.dir = C.yaw; P.y = Math.max(P.y, z.H * .85); C.pitch = Math.max(-16, Math.min(4, C.pitch)); Object.assign(J, { v: cruise(), load: 0 }); plane.racks.forEach(m => { m.visible = true; }); plane.group.visible = true; war.field(z);
+    if (tool) equip(tool); wreck = null; ride = 'jet'; setFly(true); P.dir = C.yaw; P.y = Math.max(P.y, z.H * .85); C.pitch = Math.max(-16, Math.min(4, C.pitch)); Object.assign(J, { v: cruise(), load: 0 }); plane.racks.forEach(m => { m.visible = true; }); plane.group.visible = true; plane.light(z.image, z.scene.heading); war.field(z);
     W.classList.add('jetting'); $('[data-a=jet]', W).setAttribute('aria-pressed', true); $('.w-fire', W).hidden = $('.w-cross', W).hidden = false; toast(coarse ? 'Bidik balon sasaran, lalu tekan tombol merah.' : 'Bidik balon sasaran, lalu klik atau tekan X. G untuk kursi lontar.');
   }
   const cruise = () => Math.max(26, Math.min(72, active.H * .5));
@@ -102,7 +102,7 @@ export default async function world(el, c, [slug, sceneSlug]) {
     const lag = wrap(C.yaw - P.dir); P.dir = wrap(P.dir + lag * Math.min(1, dt * 2.4));
     const nx = P.x + Math.sin(P.dir / deg) * J.v * dt, nz = P.z - Math.cos(P.dir / deg) * J.v * dt; if (active.ratio(nx, nz) < Math.max(EDGE, active.ratio(P.x, P.z) - 1e-4)) { P.x = nx; P.z = nz; }
     const top = active.ceil * 1.25, base = active.floor, y = P.y; P.y = Math.max(base, Math.min(top, y + (Math.sin((C.pitch + 10) / deg) * .7 + (keys.has('up') - keys.has('down')) * .35) * J.v * dt)); const nose = Math.max(-.5, Math.min(.5, (P.y - y) / Math.max(.001, J.v * dt))); J.y += (nose - J.y) * Math.min(1, dt * 4);
-    plane.group.position.set(P.x, P.y + 1.65, P.z); plane.group.rotation.set(J.y, -P.dir / deg, -Math.max(-1.25, Math.min(1.25, lag * .034))); plane.burn(dt, Math.max(.12, boost)); kit.sound.engine(.55 + .45 * boost);
+    plane.group.position.set(P.x, P.y + 1.65, P.z); plane.group.rotation.set(J.y, -P.dir / deg, -Math.max(-1.25, Math.min(1.25, lag * .034))); plane.burn(dt, Math.max(.12, boost)); plane.steer(dt, Math.max(-1, Math.min(1, lag * .05)), Math.max(-1, Math.min(1, (nose - J.y) * 6))); if (Math.abs(lag) > 17) for (const s of [-5.2, 5.2]) { const o = plane.group.localToWorld(new T.Vector3(s, -.12, 5.4)); war.vapor(o.x, o.y, o.z, Math.min(1, (Math.abs(lag) - 17) / 20)); } kit.sound.engine(.55 + .45 * boost);
     const y1 = C.yaw / deg, p1 = C.pitch / deg, d = { x: Math.sin(y1) * Math.cos(p1), y: Math.sin(p1), z: -Math.cos(y1) * Math.cos(p1) }; aimed = war.lock(cam.position, d); J.load -= dt; if (J.load < -1.2) plane.racks.forEach(m => { m.visible = true; });
     if ((keys.has('fire') || shots > 0) && !mapOpen && J.load <= 0) {
       J.load = .7; J.side = (J.side + 1) % 4; const m = plane.racks[[1, 2, 0, 3][J.side]], o = m.getWorldPosition(new T.Vector3()); if (plane.racks.every(q => !q.visible)) plane.racks.forEach(q => { q.visible = true; }); m.visible = false;
@@ -281,7 +281,8 @@ export default async function world(el, c, [slug, sceneSlug]) {
     quake *= Math.exp(-dt * 1.9); const now = performance.now() / 1000, q = quake * (calm ? .15 : 1), yaw = C.yaw + q * (Math.sin(now * 61) + Math.sin(now * 37.7)) * .9, pitch = C.pitch + q * (Math.sin(now * 53) + Math.sin(now * 41.3)) * 1.1;
     const y = yaw / deg, p = pitch / deg, dx = Math.sin(y) * Math.cos(p), dy = Math.sin(p), dz = -Math.cos(y) * Math.cos(p), hy = 1.65 + P.y;
     zones.forEach(z => { if (z === active || z.alpha > 0) z.follow(P.x, P.z); });
-    let d = !ride || C.dist < .8 ? C.dist : ride === 'jet' ? 17 + C.dist : 6 + C.dist; const tall = ride === 'jet' ? 3.4 : ride ? 2.2 : .35, out = r => active?.inside(P.x - dx * r, P.z - dz * r) > .98;
+    const close = ride === 'jet' ? 1 : .1; if (cam.near !== close) { cam.near = close; cam.updateProjectionMatrix(); } // jarak dekat yang besar menghilangkan kedip di badan jet
+    let d = !ride || C.dist < .8 ? C.dist : ride === 'jet' ? 14 + C.dist : 6 + C.dist; const tall = ride === 'jet' ? 3.4 : ride ? 2.2 : .35, out = r => active?.inside(P.x - dx * r, P.z - dz * r) > .98;
     while (d > .8 && out(d)) d -= .4;
     if (hy + tall - dy * d < .3) d = Math.max(0, (hy + .05) / dy);
     const first = d < .8; if (first) d = 0; me.group.visible = !first && ride !== 'jet'; if (ride === 'jet') plane.group.visible = !first;
