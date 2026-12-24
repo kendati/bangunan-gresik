@@ -24,5 +24,5 @@ export function seen(c, yaw, pitch, D, H) {
   const a = rad(yaw), p = rad(pitch), v = [Math.sin(a) * Math.cos(p), Math.sin(p), -Math.cos(a) * Math.cos(p)], r = Math.hypot(c[0], c[2]), k = r > D * .9 ? D * .9 / r : 1, x = c[0] * k, z = c[2] * k;
   const A = Math.max(1e-9, v[0] ** 2 + v[2] ** 2), B = x * v[0] + z * v[2], wall = (-B + Math.sqrt(B * B - A * (x * x + z * z - D * D))) / A, floor = v[1] < 0 ? Math.max(.5, (-H - c[1]) / v[1]) : Infinity;
   const t = Math.min(wall, floor), h = [x + v[0] * t, c[1] + v[1] * t, z + v[2] * t], flat = Math.hypot(h[0], h[2]);
-  return { yaw: Math.atan2(h[0], -h[2]) / rad(1), pitch: Math.atan2(h[1], flat) / rad(1), scale: Math.max(.55, Math.min(2.6, Math.hypot(flat, h[1]) / t)) };
+  return { yaw: Math.atan2(h[0], -h[2]) / rad(1), pitch: Math.atan2(h[1], flat) / rad(1), scale: Math.max(.45, Math.min(4, Math.hypot(flat, h[1]) / t)) };
 }

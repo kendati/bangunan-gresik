@@ -4,7 +4,7 @@ import { toXZ, bearing, seen } from './geo.js';
 const deg = 180 / Math.PI, half = v => Math.tan(v / 2 / deg);
 /** Panorama Kuula sebagai area dunia. Gambarnya ada di iframe dan tidak bisa dijadikan tekstur, jadi iframe itu dipasang di belakang kanvas dan kameranya digerakkan lewat Player API: arah dan zoom dihitung dari posisi pengunjung, sehingga yang didekati membesar dan yang ditinggalkan mengecil. */
 export function kuulaZone(scene, air, stage) {
-  const H = scene.altitude_m, D = air ? H * 8 : /dalam/.test(scene.slug) ? 14 : Math.max(24, H * 5), near = air ? H * 2 : D * .6, [x, z] = toXZ(scene.latitude, scene.longitude);
+  const H = scene.altitude_m, D = air ? H * 8 : /dalam/.test(scene.slug) ? 24 : Math.max(40, H * 6), near = air ? H * 3.5 : D * .88, [x, z] = toXZ(scene.latitude, scene.longitude);
   let view = null, root = null, job = null, ready = false, alpha = 0, last = '';
   const self = {
     kuula: true, scene, x, z, H, air, hover: false, floor: air ? H * .45 : 0, ceil: air ? H * 1.6 : Math.max(5, H * 1.8),
