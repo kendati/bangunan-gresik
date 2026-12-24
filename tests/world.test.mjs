@@ -31,6 +31,14 @@ test('jangkauan melewati dinding foto tanpa menembusnya', () => {
   const a = roam(100, 50, () => 20); a.follow(100, 45); assert.deepEqual(a.off.map(Math.abs), [0, 0]); a.follow(100, -20);
   const [b, r] = a.at(100, -20); near(b, 0); near(r, ease(70, 20)); assert.ok(a.ratio(100, -20) < .95, 'tujuh puluh meter masih boleh');
 });
+test('rudal mengenai balon sasaran dan selalu meledak di udara', async () => {
+  const T = await import('../vendor/three.min.js'), { strike } = await import('../src/world/strike.js'), heard = [], eye = { x: 0, y: 80, z: 0 }, cam = new T.PerspectiveCamera(), scene = new T.Scene();
+  const w = strike(scene, { play() {} }, k => heard.push(k)), run = n => { for (let i = 0; i < n * 60; i++) w.step(1 / 60, eye, cam); }; w.field({ x: 0, z: 0, H: 90 }); run(.1);
+  const t = w.lock(eye, (() => { const b = scene.children.find(o => o.children.length === 9 && o.visible).position, d = [b.x, b.y - 80, b.z], l = Math.hypot(...d); return { x: d[0] / l, y: d[1] / l, z: d[2] / l }; })()); assert.ok(t);
+  w.fire(eye, 45, { x: 0, y: 0, z: -1 }, { x: 0, y: 0, z: -1 }, t); run(9); assert.equal(w.hits, 1); assert.equal(heard.length, 1);
+  w.field(null); const n = scene.children.length; w.fire(eye, 45, { x: 0, y: 0, z: -1 }, { x: 0, y: -1, z: 0 }, null); const m = scene.children[n]; let low = 80; for (let i = 0; i < 180; i++) { w.step(1 / 60, eye, cam); low = Math.min(low, m.position.y); }
+  assert.ok(low > 15, `terendah ${low}`); assert.equal(heard.length, 2);
+});
 test('pandangan Kuula mengikuti posisi pengunjung', () => {
   const o = seen([0, 0, 0], 30, 10, 20, 3); near(o.yaw, 30); near(o.pitch, 10); near(o.scale, 1);
   assert.ok(seen([0, 0, -10], 0, 0, 20, 3).scale > 1.9, 'maju sepuluh meter ke utara membuat depan membesar'); assert.ok(seen([0, 0, -10], 180, 0, 20, 3).scale < .7);

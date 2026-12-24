@@ -24,3 +24,6 @@
 .w-near.fold{left:auto;right:.8rem;translate:none;padding:0;display:flex}.fold p,.fold:not(.ahead) .row{display:none}.fold .w-min{position:static;background:#0a1a38d9}.fold .row{order:-1;padding:.2rem .1rem .2rem .3rem;align-items:center}
 .flying:not(.touch) .w-near.fold{right:5rem}
 .w-kuula{position:absolute;inset:0;overflow:hidden;pointer-events:none}.w-kuula .kuula-pins{visibility:hidden}
+.w-eject{display:none!important}.jetting .w-eject{display:inline-grid!important;background:var(--red)!important}:is(.jetting,.chuting) :is([data-a=api],[data-a=air]),.chuting [data-a=jet]{display:none}
+.w-lock{position:absolute;left:0;top:0;width:58px;height:58px;border:2px solid #ff3b30;border-radius:4px;box-shadow:0 0 0 1px #0008,inset 0 0 0 1px #0008;pointer-events:none}.w-lock[hidden]{display:none}
+:is(.jetting,.chuting) .w-near{display:none}
