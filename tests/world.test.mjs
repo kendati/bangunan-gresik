@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { POSISI, walkable, flyable, settle, lineOf } from '../src/world/spots.js';
-import { toXZ, toLL, groundLine, bearing, seen } from '../src/world/geo.js';
+import { toXZ, toLL, groundLine, bearing, seen, ease, roam } from '../src/world/geo.js';
 const read = f => JSON.parse(fs.readFileSync(new URL('../assets/' + f, import.meta.url)));
 const near = (a, b, e = 1e-6) => assert.ok(Math.abs(a - b) < e, `${a} bukan ${b}`);
 test('koordinat bolak-balik dan jarak dalam meter', () => {
@@ -25,6 +25,11 @@ test('foto baru dan Kuula langsung bisa dimasuki', () => {
   const u = { ...s, altitude_m: 60 }; assert.ok(flyable(u) && !walkable(u, {}) && walkable(u, { [u.panorama_url]: [[0, -20]] }));
   const k = { provider: 'kuula', kuula_url: 'https://kuula.co/share/x', title: 'Udara 40 m' }, d = { ...k, title: 'Di Dalam Pendopo' };
   assert.ok(flyable(k) && !walkable(k, {}) && walkable(d, {})); assert.equal(settle(k, b).altitude_m, 40); assert.equal(settle(d, b).altitude_m, 3);
+});
+test('jangkauan melewati dinding foto tanpa menembusnya', () => {
+  near(ease(5, 10), 5); let old = 0; for (let r = 0; r < 500; r += 5) { const v = ease(r, 10); assert.ok(v >= old && v < 9.31); old = v; }
+  const a = roam(100, 50, () => 20); a.follow(100, 45); assert.deepEqual(a.off.map(Math.abs), [0, 0]); a.follow(100, -20);
+  const [b, r] = a.at(100, -20); near(b, 0); near(r, ease(70, 20)); assert.ok(a.ratio(100, -20) < .95, 'tujuh puluh meter masih boleh');
 });
 test('pandangan Kuula mengikuti posisi pengunjung', () => {
   const o = seen([0, 0, 0], 30, 10, 20, 3); near(o.yaw, 30); near(o.pitch, 10); near(o.scale, 1);

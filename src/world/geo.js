@@ -19,6 +19,21 @@ export function groundLine(line, H, far = FAR) {
 }
 /** Arah (derajat, searah jarum jam dari utara) dan jarak dari a ke b. */
 export const bearing = (ax, az, bx, bz) => [Math.atan2(bx - ax, az - bz) * 180 / Math.PI, Math.hypot(bx - ax, bz - az)];
+const FREE = .5, SOFT = .43;
+/** Jarak di dalam foto untuk pengunjung yang sudah berjalan r meter dari kamera, bila dinding fotonya di D. Sampai setengah jalan sama persis; sesudahnya foto mendekat makin pelan dan dindingnya tidak pernah tertembus. */
+export const ease = (r, D) => { const f = D * FREE, k = D * SOFT; return r <= f ? r : f + k * (r - f) / (k + r - f); };
+/** Jangkauan sebuah foto, jauh melewati dindingnya. `near(arah)` jarak dinding ke arah itu. Foto digeser mengikuti pengunjung (`off`) supaya matanya selalu di dalam foto. */
+export function roam(x, z, near) {
+  const off = [0, 0], reach = D => Math.max(60, Math.min(D * 4, D + 400));
+  return {
+    off, ratio(px, pz) { const [b, r] = bearing(x, z, px, pz); return r / reach(near(b)); },
+    /** Apakah titik ini benar-benar di dalam foto? Di bawah 1 berarti belum sampai dindingnya. */
+    raw(px, pz) { const [b, r] = bearing(x, z, px, pz); return r / near(b); },
+    follow(px, pz) { const [b, r] = bearing(x, z, px, pz), k = r ? 1 - ease(r, near(b)) / r : 0; off[0] = (px - x) * k; off[1] = (pz - z) * k; },
+    /** Arah dan jarak sebuah titik dunia dari kamera foto, setelah fotonya digeser. */
+    at: (px, pz) => bearing(x, z, px - off[0], pz - off[1])
+  };
+}
 /** Bagian panorama yang terlihat dari posisi lain. `c` posisi mata terhadap kamera foto, D jarak dinding, H tinggi kamera foto. Hasilnya arah dari kamera foto dan perbesarannya. */
 export function seen(c, yaw, pitch, D, H) {
   const a = rad(yaw), p = rad(pitch), v = [Math.sin(a) * Math.cos(p), Math.sin(p), -Math.cos(a) * Math.cos(p)], r = Math.hypot(c[0], c[2]), k = r > D * .9 ? D * .9 / r : 1, x = c[0] * k, z = c[2] * k;
