@@ -78,7 +78,7 @@ src.forEach(([slug, name, c, address, description, featured, sc], i) => {
     const gps = lat !== 0;
     scenes.push({ id: id(`s:${slug}/${s}`), building_id: b.id, slug: s, title, description: d, provider: 'local_pannellum', panorama_url: p + '.webp', panorama_sd_url: p + '-sd.webp',
       kuula_url: null, model_url: null, thumbnail_url: p + '-thumb.webp', initial_pitch: pitch, initial_yaw: yaw, initial_hfov: 100, latitude: gps ? lat : null, longitude: gps ? lng : null,
-      altitude_m: alt, heading, is_sample: false, sort_order: j, status: 'published' });
+      altitude_m: alt, heading, is_sample: false, sort_order: j, status: 'published', settings: {} });
   });
 });
 // Panorama yang tersimpan di akun Kuula dinas, ditampilkan lewat embed resmi (berkasnya tidak disalin). [slug, judul, deskripsi, tautan, gambar pratinjau]
@@ -124,6 +124,9 @@ for (const [slug, list] of Object.entries(kuula)) {
     kuula_url: 'https://kuula.co/share/' + link, thumbnail_url: `https://files.kuula.io/${img}/01-cover.jpg`, initial_pitch: 0, initial_yaw: 0, latitude: null, longitude: null, altitude_m: null, heading: null, sort_order: n + j }));
   b.cover_url ??= `https://files.kuula.io/${list[0][4]}/01-cover.jpg`;
 }
+// Foto lama disisipkan ke garis waktu foto terkini yang paling dekat, bukan menjadi titik sendiri.
+const past = { 'sekolah-rakyat/udara-konstruksi': 'sekolah-rakyat/udara-74m' };
+for (const [o, n] of Object.entries(past)) scenes.find(s => s.id === id('s:' + o)).settings = { past_of: id('s:' + n) };
 const B = s => buildings.find(b => b.slug === s), S = p => scenes.find(s => s.id === id('s:' + p));
 const mini = S('mini-soccer/tepi-lapangan');
 Object.assign(B('mini-soccer'), { latitude: mini.latitude, longitude: mini.longitude });

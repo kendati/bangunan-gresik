@@ -12,11 +12,13 @@ import { visit, pref } from '../lib/store.js';
 import { share } from './building.js';
 import { photos, walkable, flyable } from '../world/spots.js';
 import { videoEmbed } from '../lib/video.js';
+import { eraName, takenText } from '../lib/timeline.js';
 
 export const help = () => modal(html`<h2>Cara menjelajah</h2><dl class="help"><dt>${icon('fa-hand')} Memutar</dt><dd>Geser panorama dengan jari atau mouse. Di keyboard, pakai tombol panah.</dd><dt>${icon('fa-magnifying-glass-plus')} Zoom</dt><dd>Cubit layar, gulir roda mouse, atau tekan tombol + dan −.</dd>
   <dt>${icon('fa-location-arrow')} Pindah lokasi</dt><dd>Tekan penanda panah di dalam panorama, atau pilih dari Daftar titik.</dd><dt>${icon('fa-person-walking')} Jalan</dt><dd>Di titik yang punya tombol ini, Anda bisa berjalan di dalam fotonya.</dd><dt>${icon('fa-info')} Hotspot</dt><dd>Tekan ikon lain untuk membuka informasi, foto, video, atau tautan.</dd>
   <dt>${icon('fa-heart')} Kenangan</dt><dd>Tekan Tambah kenangan, lalu tekan bagian panorama yang berarti bagi Anda. Tulisan tampil setelah diperiksa pengelola.</dd></dl><button class="btn primary" data-close>Mengerti</button>`);
 
+let eras = false; // panel garis waktu tetap terbuka saat berganti foto di titik yang sama
 let clean = false, motion = false; // layar penuh dan giroskop tetap menyala saat pindah titik
 let embed = null, facing = null, still = null; // pilihan sematan, arah kompas saat berjalan antar titik, dan lokasi yang putar slide-nya sudah dihentikan pengunjung
 const greeted = new Set(), opened = new Set(), counted = new Set(), wrap = a => ((a + 540) % 360 + 360) % 360 - 180;
@@ -28,24 +30,26 @@ function playSong(src, vol) {
   song.volume = Math.min(1, Math.max(0, (vol ?? 40) / 100)); song.play().catch(() => {});
 }
 export default async function tour(el, c, [slug, sceneSlug], qs) {
-  const b = c.bySlug(slug), scene = sceneSlug ? b?.scenes.find(s => s.slug === sceneSlug) : b?.scenes[0];
+  const b = c.bySlug(slug), scene = sceneSlug ? [...b?.scenes || [], ...b?.past || []].find(s => s.slug === sceneSlug) : b?.scenes[0];
   if (!scene) { document.body.classList.remove('touring'); render(el, html`<div class="wrap page"><h1>Panorama tidak ditemukan</h1><p>Titik ini mungkin sudah dipindahkan atau belum diterbitkan.</p><a class="btn primary" href="${b ? '#/bangunan/' + b.slug : '#/'}">${b ? 'Ke halaman ' + b.name : 'Lihat semua lokasi'}</a></div>`); return; }
-  const local = scene.provider === 'local_pannellum', ix = b.scenes.indexOf(scene), marks = scene.provider !== 'model_3d', set = b.tour || {}, tune = url(scene.settings?.audio || set.audio), dots = (set.plan?.points || []).map(p => ({ ...p, s: b.scenes.find(s => s.id === p.scene) })).filter(p => p.s), plan = set.plan?.url && dots.length ? url(set.plan.url) : '', hasGeo = b.latitude != null || b.scenes.some(s => s.latitude != null);
+  const local = scene.provider === 'local_pannellum', cur = scene.now || scene, times = cur.times, ix = b.scenes.indexOf(cur), marks = scene.provider !== 'model_3d', set = b.tour || {}, tune = url(scene.settings?.audio || set.audio), dots = (set.plan?.points || []).map(p => ({ ...p, s: b.scenes.find(s => s.id === p.scene) })).filter(p => p.s), plan = set.plan?.url && dots.length ? url(set.plan.url) : '', hasGeo = b.latitude != null || b.scenes.some(s => s.latitude != null);
   document.title = `${scene.title}, ${b.name} | JESIKA`;
-  visit(`${b.slug}/${scene.slug}`);
+  visit(`${b.slug}/${cur.slug}`); if (times.length < 2) eras = false;
   if (qs.has('embed')) { embed = { spin: qs.get('putar') === '1', play: +qs.get('auto') || 0, quiet: qs.get('musik') === '0' }; if (qs.get('ui') === '0') clean = true; }
   const from = facing; facing = null;
   render(el, html`<div class="tour ${embed ? 'embed-mode' : ''}" id="tour"><div class="pano" id="pano"></div>
     <div class="load" id="load" role="status">${scene.thumbnail_url ? html`<img src="${url(scene.thumbnail_url)}" alt="">` : ''}<div><strong>${scene.title}</strong><span id="loadt">Memuat ${scene.provider === 'model_3d' ? 'model 3D' : 'panorama'}</span><progress id="prog"></progress></div></div>
-    <header class="t-top">${embed ? html`<a class="icon-btn" href="#/tur/${b.slug}/${scene.slug}" target="_blank" rel="noopener" aria-label="Buka di situs JESIKA">${icon('fa-up-right-from-square')}</a>` : html`<a class="icon-btn" href="#/bangunan/${b.slug}" aria-label="Kembali ke ${b.name}">${icon('fa-arrow-left')}</a>`}<div class="t-title"><nav aria-label="Remah roti"><a href="#/jelajah">Jelajah</a> / <a href="#/bangunan/${b.slug}">${b.name}</a></nav><h1>${scene.title}</h1></div>
+    <header class="t-top">${embed ? html`<a class="icon-btn" href="#/tur/${b.slug}/${scene.slug}" target="_blank" rel="noopener" aria-label="Buka di situs JESIKA">${icon('fa-up-right-from-square')}</a>` : html`<a class="icon-btn" href="#/bangunan/${b.slug}" aria-label="Kembali ke ${b.name}">${icon('fa-arrow-left')}</a>`}<div class="t-title"><nav aria-label="Remah roti"><a href="#/jelajah">Jelajah</a> / <a href="#/bangunan/${b.slug}">${b.name}</a></nav><h1>${cur.title}</h1></div>
       <div class="t-act">${scene.is_sample && html`<span class="tag warn">DEMO</span>`}<button class="icon-btn" data-a="info" aria-label="Informasi lokasi">${icon('fa-circle-info')}</button>${bookmarkBtn(b)}<button class="icon-btn" data-a="share" aria-label="Bagikan arah pandang ini">${icon('fa-share-nodes')}</button><button class="icon-btn" data-a="help" aria-label="Bantuan">${icon('fa-question')}</button></div></header>
+    ${times.length > 1 ? html`<div class="t-era ${scene.now ? 'past' : ''}"><button class="btn small" data-a="era" aria-expanded="${eras}" aria-controls="eras">${icon('fa-clock-rotate-left')} <span>${scene.now ? `Foto lama: ${eraName(scene)}` : html`${eraName(scene)} <small>Lihat foto lama</small>`}</span> ${icon('fa-chevron-down')}</button>
+      <nav id="eras" aria-label="Foto titik ini dari waktu ke waktu" ${eras ? '' : 'hidden'}><ol>${times.map(s => html`<li><a href="#/tur/${b.slug}/${s.slug}" data-era ${s === scene ? html`aria-current="true"` : ''}>${s.thumbnail_url ? thumb(s.thumbnail_url, '', true) : ''}<span>${eraName(s)}</span>${!s.now && takenText(s) ? html`<small>Terkini</small>` : ''}</a></li>`)}</ol></nav></div>` : ''}
     <div class="t-ctl" role="toolbar" aria-label="Kontrol panorama"><button class="icon-btn" data-a="in" aria-label="Perbesar">${icon('fa-plus')}</button><button class="icon-btn" data-a="out" aria-label="Perkecil">${icon('fa-minus')}</button><button class="icon-btn" data-a="reset" aria-label="Kembali ke arah awal">${icon('fa-crosshairs')}</button><button class="icon-btn" data-a="rotate" aria-pressed="false" aria-label="Putar otomatis">${icon('fa-rotate')}</button>
       ${tune && !embed?.quiet ? html`<button class="icon-btn" data-a="song" aria-pressed="${!pref('bisu')}" aria-label="Musik latar">${icon('fa-music')}</button>` : ''}<button class="icon-btn" data-a="gyro" aria-pressed="false" aria-label="Ikuti gerakan perangkat">${icon('fa-mobile-screen')}</button><button class="icon-btn" data-a="full" aria-label="Layar penuh">${icon('fa-expand')}</button></div>
     ${hasGeo ? html`<div class="mini" id="mini" hidden><div id="minimap"></div></div>` : ''}
-    ${plan ? html`<div class="mini plan" id="plan" hidden><div><img src="${plan}" alt="Denah ${b.name}">${dots.map(p => html`${p.s === scene && scene.heading != null ? html`<span class="plan-cone" style="left:${+p.x}%;top:${+p.y}%"><i></i></span>` : ''}<a class="plan-dot" href="#/tur/${b.slug}/${p.s.slug}" style="left:${+p.x}%;top:${+p.y}%" title="${p.s.title}" aria-label="${p.s.title}" ${p.s === scene ? html`aria-current="true"` : ''}></a>`)}</div></div>` : ''}
+    ${plan ? html`<div class="mini plan" id="plan" hidden><div><img src="${plan}" alt="Denah ${b.name}">${dots.map(p => html`${p.s === cur && scene.heading != null ? html`<span class="plan-cone" style="left:${+p.x}%;top:${+p.y}%"><i></i></span>` : ''}<a class="plan-dot" href="#/tur/${b.slug}/${p.s.slug}" style="left:${+p.x}%;top:${+p.y}%" title="${p.s.title}" aria-label="${p.s.title}" ${p.s === cur ? html`aria-current="true"` : ''}></a>`)}</div></div>` : ''}
     <div class="t-bottom"><button class="btn" data-a="scenes" aria-expanded="false" aria-controls="strip">${icon('fa-images')} Daftar titik <span>${ix + 1}/${b.scenes.length}</span></button>${hasGeo ? html`<button class="btn" data-a="mini" aria-expanded="false" aria-controls="mini">${icon('fa-map')} Peta</button><a class="btn" id="walk" hidden href="#/dunia/${b.slug}/${scene.slug}">${icon('fa-person-walking')} Jalan</a>` : ''}
       ${plan ? html`<button class="btn" data-a="plan" aria-expanded="false" aria-controls="plan">${icon('fa-map-location')} Denah</button>` : ''}${marks ? html`<button class="btn" data-a="mem" aria-pressed="true">${icon('fa-heart')} Kenangan <span id="memn">0</span></button><button class="btn primary" data-a="add">${icon('fa-plus')} Tambah kenangan</button>` : ''}</div>
-    <div class="strip" id="strip" hidden>${b.scenes.map(s => html`<a href="#/tur/${b.slug}/${s.slug}" ${s === scene ? html`aria-current="true"` : ''}>${s.thumbnail_url ? thumb(s.thumbnail_url) : html`<div class="noimg">${icon(s.provider === 'model_3d' ? 'fa-cube' : 'fa-street-view')}</div>`}<span>${s.title}</span></a>`)}</div>
+    <div class="strip" id="strip" hidden>${b.scenes.map(s => html`<a href="#/tur/${b.slug}/${s.slug}" ${s === cur ? html`aria-current="true"` : ''}>${s.thumbnail_url ? thumb(s.thumbnail_url) : html`<div class="noimg">${icon(s.provider === 'model_3d' ? 'fa-cube' : 'fa-street-view')}</div>`}<span>${s.title}</span>${s.times.length > 1 ? html`<small>${icon('fa-clock-rotate-left')} ${s.times.length} waktu</small>` : ''}</a>`)}</div>
     <div class="place" id="place" hidden><p>Tekan bagian panorama yang ingin Anda beri kenangan. Geser untuk memutar.</p><button class="btn small" data-a="cancel">Batal</button></div>
     <aside class="side" id="side" hidden></aside></div>`);
   const T = $('#tour', el), pano = $('#pano', el), load = $('#load', el), btn = a => $(`[data-a="${a}"]`, T);
@@ -57,7 +61,7 @@ export default async function tour(el, c, [slug, sceneSlug], qs) {
     if (h.type === 'scene') {
       const s = h.target_scene_id ? c.sceneById(h.target_scene_id) : c.byId(h.target_building_id)?.scenes[0], B = s && c.byId(s.building_id);
       if (!s || !B) return toast('Titik tujuan belum diterbitkan.', true);
-      if (B === b && set.walk && scene.heading != null && !h.style?.nowalk) facing = scene.heading + h.yaw;
+      if (B === b && set.walk && scene.heading != null && !h.style?.nowalk) facing = { dir: scene.heading + h.yaw };
       const jump = () => { location.hash = `#/tur/${B.slug}/${s.slug}`; };
       if (h.transition === 'none' || !v.look || matchMedia('(prefers-reduced-motion: reduce)').matches) return jump();
       if (h.transition === 'zoom') v.look(h.pitch, h.yaw, 45);
@@ -106,7 +110,7 @@ export default async function tour(el, c, [slug, sceneSlug], qs) {
   // ------------------------------------------------------------ peta mini
   async function miniMap() {
     await needMap(); if (dead) return;
-    const geo = b.scenes.filter(s => s.latitude != null), pts = geo.length ? geo : [{ latitude: b.latitude, longitude: b.longitude, title: b.name }];
+    const geo = b.scenes.map(s => s === cur ? scene : s).filter(s => s.latitude != null), pts = geo.length ? geo : [{ latitude: b.latitude, longitude: b.longitude, title: b.name }];
     mini = L.map($('#minimap', T), { zoomControl: false, attributionControl: true }); mini.attributionControl.setPrefix(false); layers().sat.addTo(mini);
     pts.forEach(s => L.circleMarker([s.latitude, s.longitude], { radius: s === scene ? 8 : 6, color: '#fff', weight: 2, fillColor: s === scene || !s.slug ? '#f7c21a' : '#12336e', fillOpacity: 1 }).addTo(mini).bindTooltip(s.title).on('click', () => { if (s.slug) location.hash = `#/tur/${b.slug}/${s.slug}`; }));
     if (scene.latitude != null && scene.heading != null) { cone = L.marker([scene.latitude, scene.longitude], { icon: L.divIcon({ className: 'cone', html: '<i></i>', iconSize: [70, 70] }), interactive: false, zIndexOffset: -100 }).addTo(mini); aim(v?.view?.() || { yaw: scene.initial_yaw }); }
@@ -122,6 +126,7 @@ export default async function tour(el, c, [slug, sceneSlug], qs) {
     info: () => modal(html`<h2>${b.name}</h2><p>${b.description}</p><p>${scene.description}</p><dl class="facts"><dt>Kategori</dt><dd>${b.category?.name}</dd><dt>Alamat</dt><dd>${b.address || 'Data belum tersedia'}</dd>${scene.altitude_m > 5 ? html`<dt>Tinggi kamera</dt><dd>sekitar ${Math.round(scene.altitude_m)} m dari titik lepas landas</dd>` : ''}</dl><a class="btn" href="#/bangunan/${b.slug}">Halaman lengkap dan ulasan</a>`),
     share: () => { const w = v.angular && v.view(); share(`${scene.title}, ${b.name}`, `#/tur/${b.slug}/${scene.slug}` + (w ? `?v=${w.pitch.toFixed(1)},${w.yaw.toFixed(1)},${w.hfov.toFixed(0)}` : '')); },
     help, scenes: t => { const s = $('#strip', T); s.hidden = !s.hidden; t.setAttribute('aria-expanded', !s.hidden); if (!s.hidden) $('[aria-current]', s)?.scrollIntoView({ inline: 'center', block: 'nearest' }); },
+    era: t => { eras = !eras; $('#eras', T).hidden = !eras; t.setAttribute('aria-expanded', eras); },
     song: t => { pref('bisu', !pref('bisu')); t.setAttribute('aria-pressed', !pref('bisu')); playSong(tune, set.volume); },
     plan: t => { const m = $('#plan', T); if (m.hidden && $('#mini', T)?.hidden === false) act.mini(btn('mini')); m.hidden = !m.hidden; pref('denah', !m.hidden); t.setAttribute('aria-expanded', !m.hidden); if (!m.hidden && v?.view?.()) aim(v.view()); },
     mini: t => { const m = $('#mini', T); if (m.hidden && $('#plan', T)?.hidden === false) act.plan(btn('plan')); m.hidden = !m.hidden; pref('mini', !m.hidden); t.setAttribute('aria-expanded', !m.hidden); if (!m.hidden) mini ? mini.invalidateSize() : miniMap().catch(e => toast(e.message, true)); },
@@ -130,6 +135,8 @@ export default async function tour(el, c, [slug, sceneSlug], qs) {
   };
   on(T, 'click', '[data-a]', (e, t) => { if (load.isConnected && !['help', 'info', 'scenes', 'full'].includes(t.dataset.a)) return; act[t.dataset.a](t); });
   wireBookmarks(T);
+  // Berganti waktu mempertahankan arah kompas, supaya sisi yang dilihat tetap sama.
+  on(T, 'click', '[data-era]', () => { const w = v?.angular && v.view(); if (w && scene.heading != null) facing = { dir: scene.heading + w.yaw, pitch: w.pitch, hfov: local ? w.hfov : undefined }; });
   // Layar penuh hanya menyisakan panorama, hotspot, dan tombol keluar. iPhone tidak punya API layar penuh, di sana cukup tampilannya yang dibersihkan.
   function bare(b) { clean = b; T.classList.toggle('bare', b); const t = btn('full'); t.setAttribute('aria-label', b ? 'Keluar dari layar penuh' : 'Layar penuh'); render(t, icon(b ? 'fa-compress' : 'fa-expand')); v?.resize?.(); }
   const left = () => { if (!document.fullscreenElement) bare(false); };
@@ -147,10 +154,10 @@ export default async function tour(el, c, [slug, sceneSlug], qs) {
   const greet = set.intro && !greeted.has(b.id) && !['h', 'k', 'v'].some(k => qs.has(k)); greeted.add(b.id);
   const hello = greet && new Promise(res => { const i = document.createElement('section'); i.className = 'intro'; i.setAttribute('aria-label', 'Pembuka tur'); render(i, html`<div><h2>${set.intro_title || b.name}</h2>${set.intro_text && html`<p class="pre">${set.intro_text}</p>`}<button class="btn primary big">Mulai tur</button></div>`); T.append(i); $('button', i).onclick = () => { i.remove(); playSong(embed?.quiet ? '' : tune, set.volume); res(); }; });
   if (!greet) playSong(embed?.quiet ? '' : tune, set.volume);
-  const q = (qs.get('v') || '').split(',').map(Number), start = q.length === 3 && q.every(Number.isFinite) ? { pitch: q[0], yaw: q[1], hfov: q[2] } : from != null && scene.heading != null && marks ? { pitch: scene.initial_pitch, yaw: wrap(from - scene.heading), hfov: local ? scene.initial_hfov : undefined } : null;
+  const q = (qs.get('v') || '').split(',').map(Number), start = q.length === 3 && q.every(Number.isFinite) ? { pitch: q[0], yaw: q[1], hfov: q[2] } : from != null && scene.heading != null && marks ? { pitch: from.pitch ?? scene.initial_pitch, yaw: wrap(from.dir - scene.heading), hfov: from.hfov ?? (local ? scene.initial_hfov : undefined) } : null;
   if (local) await needPano();
   if (dead) return;
-  const data = marks ? Promise.all([hotspots(scene.id, b.scenes.map(s => s.id)), comments(scene.id, qs.get('k'))]).catch(e => { toast('Hotspot belum bisa dimuat: ' + e.message, true); return [[], []]; }) : hotspots(scene.id).then(h => [h, []], () => [[], []]);
+  const data = marks ? Promise.all([hotspots(scene.id, [scene, ...b.scenes].map(s => s.id)), comments(scene.id, qs.get('k'))]).catch(e => { toast('Hotspot belum bisa dimuat: ' + e.message, true); return [[], []]; }) : hotspots(scene.id).then(h => [h, []], () => [[], []]);
   v = openScene(pano, scene, {
     startView: start, speed: set.rotate || 1, onPick: picked, onView: w => aim(w), onProgress: p => { $('#prog', T) && ($('#prog', T).value = p); }, onError: fail, onPost: p => { if (p?.title && !/^(DJI|IMG|PANO|DSC)[_-]/i.test(p.title)) $('.t-title h1', T).textContent = p.title; },
     onKuulaHotspot: h => { const own = hs.find(x => x.title === h.name); if (own) openHotspot(own); },
@@ -159,6 +166,7 @@ export default async function tour(el, c, [slug, sceneSlug], qs) {
       if (motion) v.gyro?.(); else if ((embed?.spin || set.rotate) && still !== b.id && !matchMedia('(prefers-reduced-motion: reduce)').matches) v.rotate(true);
       if (!counted.has(scene.id)) { counted.add(scene.id); countView(scene.id).catch(() => {}); }
       [hs, cm] = await data; if (dead) return;
+      hs = hs.filter(h => h.type !== 'scene' || !c.sceneById(h.target_scene_id)?.now); // foto lama dibuka dari garis waktu titiknya, bukan sebagai titik lain
       if (v.angular) {
         paint(); count();
         const h = hs.find(x => x.id === qs.get('h')), k = cm.find(x => x.id === qs.get('k'));

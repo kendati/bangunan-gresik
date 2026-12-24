@@ -1,4 +1,5 @@
 import { db, run } from '../services/api.js';
+import { takenDate } from './taken.js';
 import { bytes, slugify, modal, html, render, $, on, url, icon } from '../lib/dom.js';
 
 const EXT = { jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', webp: 'image/webp', mp4: 'video/mp4', webm: 'video/webm', mp3: 'audio/mpeg', wav: 'audio/wav', ogg: 'audio/ogg', m4a: 'audio/mp4', glb: 'model/gltf-binary', pdf: 'application/pdf' };
@@ -46,7 +47,7 @@ export function droneMeta(text) {
 export async function uploadPanorama(file, say = () => {}) {
   check(file, 'panorama');
   say('Membaca foto');
-  const meta = droneMeta(new TextDecoder('latin1').decode(await file.slice(0, 400000).arrayBuffer()));
+  const head = new TextDecoder('latin1').decode(await file.slice(0, 400000).arrayBuffer()), meta = { ...droneMeta(head), taken: takenDate(head) };
   const img = await createImageBitmap(file).catch(() => { throw new Error('Foto tidak bisa dibuka. Mungkin terlalu besar untuk memori perangkat ini; coba di komputer.'); });
   if (Math.abs(img.width / img.height - 2) > .02) throw new Error(`Ukuran foto ${img.width} × ${img.height}. Panorama 360° harus berasio 2:1.`);
   if (img.width < 2000) throw new Error('Panorama terlalu kecil. Lebar minimal 2000 px.');

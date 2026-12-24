@@ -33,6 +33,12 @@ Di peta, kartu tiap lokasi memuat "Masuk ke dunia" dan daftar foto lokasi itu ya
 - **Panorama Kuula** ikut dijelajahi (`src/world/kuula.js`). Gambarnya tetap di iframe Kuula di belakang kanvas; arah dan zoomnya dihitung dari posisi pengunjung (`seen` di `geo.js`), jadi yang didekati membesar. Tinggi kamera dan jarak dinding hanya perkiraan. Mengunggah foto aslinya lewat dashboard memberi ruang yang lebih akurat.
 - **three.min.js** dibuat dari three 0.188.0 dengan esbuild, hanya memuat kelas yang dipakai di `src/world` dan `src/pages/world.js`.
 
+## Garis waktu foto
+
+- **Data.** `scenes.settings.past_of` berisi id foto terkininya dan `settings.taken` tanggalnya (`2026-05-20`). `src/lib/timeline.js` memisahkan keduanya saat katalog dimuat: `b.scenes` hanya berisi foto terkini, `b.past` foto lama, dan `s.times` semua foto satu titik dari yang paling lama. Pasangan yang tidak sah diabaikan supaya foto tidak hilang dari situs.
+- **Dunia.** Jet, terbang, dan berjalan hanya berpindah ke foto terkini (`live` di `src/pages/world.js`). Foto lama dibuka lewat tombol jam di panel foto.
+- **Tanggal.** Berkas WebP di `assets/panoramas` sudah tidak menyimpan tanggal. Tanpa `taken`, garis waktu memakai judul foto lama dan "Terkini".
+
 ## Fitur studio setara Kuula
 
 - **Data.** Tampilan hotspot di `hotspots.style`, koreksi foto di `scenes.settings`, pengaturan tur di `buildings.tour` (semuanya JSON, kosong berarti bawaan). Migrasi `20261223000005` harus dijalankan sebelum kode ini tayang.

@@ -5,6 +5,7 @@ import { layers } from '../components/map.js';
 import { pref } from '../lib/store.js';
 import { canHD } from '../viewer/pannellum-provider.js';
 import { toXZ, toLL, bearing } from '../world/geo.js';
+import { eraName } from '../lib/timeline.js';
 import { photos as photoData, walkable, flyable, settle, lineOf, HOVER } from '../world/spots.js';
 
 const WALK = 3.2, RUN = 9, SEE = 260, EDGE = .95, deg = 180 / Math.PI, wrap = a => ((a + 540) % 360 + 360) % 360 - 180;
@@ -22,6 +23,7 @@ function groupSpots(c, foto) {
     if (!p) spots.push(p = { b, x, z, list: [], walk: null, rank: 0 }); else if (rank > p.rank) Object.assign(p, { x, z });
     if (rank > p.rank) { p.walk = s; p.rank = rank; p.list.unshift(s); } else p.list.push(s); // walk: foto yang bisa dimasuki, dijalani (2) atau diterbangi (1)
   }));
+  spots.forEach(p => { p.olds = p.b.past.filter(o => p.list.some(s => s.id === o.now.id)).map(o => settle(o, p.b)); }); // foto lama: hanya dibuka lewat garis waktu titiknya
   spots.forEach(p => { p.id = `${p.b.slug}/${p.list[0].slug}`; p.title = p.list[0].title; });
   return spots;
 }
@@ -29,7 +31,7 @@ function groupSpots(c, foto) {
 export default async function world(el, c, [slug, sceneSlug]) {
   // #/dunia/lanjut kembali ke posisi terakhir. Tanpa titik tujuan, daftarnya ada di halaman peta.
   if (slug === 'lanjut' && pref('dunia')) slug = undefined; else if (!slug || slug === 'lanjut') { location.replace('#/?jalan=1'); return; }
-  const foto = await photoData(), spots = groupSpots(c, foto), target = slug && spots.find(p => p.b.slug === slug && p.walk && (!sceneSlug || p.list.some(s => s.slug === sceneSlug)));
+  const foto = await photoData(), spots = groupSpots(c, foto), target = slug && spots.find(p => p.b.slug === slug && p.walk && (!sceneSlug || [...p.list, ...p.olds].some(s => s.slug === sceneSlug)));
   if (slug && !target) { location.replace(`#/tur/${slug}${sceneSlug ? '/' + sceneSlug : ''}`); return; } // belum ada foto yang bisa dijalani di sini
   document.title = 'Dunia Gresik | JESIKA';
   render(el, html`<div class="world" id="world"><canvas aria-label="Dunia Gresik tiga dimensi"></canvas><div class="w-labels"></div>
@@ -56,7 +58,8 @@ export default async function world(el, c, [slug, sceneSlug]) {
   const photos = new T.Scene(), front = new T.Scene(), cam = new T.PerspectiveCamera(65, 1, .1, 4000);
   const sun = new T.DirectionalLight(0xfff1d8, 1.5); sun.position.set(.5, 1, .35); front.add(new T.HemisphereLight(0xffffff, 0xd8d2c8, 2.3), sun);
   const me = avatar(); front.add(me.group);
-  const hd = canHD(16384), zones = spots.flatMap(p => p.list.filter(s => walkable(s, foto) || flyable(s)).map(s => Object.assign(s.provider === 'kuula' ? kuulaZone(s, !walkable(s, foto), W) : photoZone(s, walkable(s, foto) ? lineOf(s, foto) : null, HOVER.includes(s.panorama_url)), { spot: p })));
+  const hd = canHD(16384), zones = spots.flatMap(p => [...p.list, ...p.olds].filter(s => walkable(s, foto) || flyable(s)).map(s => Object.assign(s.provider === 'kuula' ? kuulaZone(s, !walkable(s, foto), W) : photoZone(s, walkable(s, foto) ? lineOf(s, foto) : null, HOVER.includes(s.panorama_url)), { spot: p })));
+  const live = zones.filter(z => !z.scene.now); // jet, terbang, dan berjalan hanya berpindah ke foto terkini
   spots.forEach(p => { p.zone = zones.find(z => z.scene === p.walk); });
   const kit = tools(front, (x, y, z) => !active || active.hit(x, y, z)), guns = { api: gun('api'), air: gun('air') };
   Object.values(guns).forEach(g => { g.position.y = -.5; g.visible = false; me.hand.add(g); });
@@ -81,7 +84,7 @@ export default async function world(el, c, [slug, sceneSlug]) {
   /** Jet butuh foto udara yang cukup tinggi. Kalau yang sekarang terlalu rendah, pindah dulu ke yang paling cocok. */
   async function board() {
     if (ride === 'jet') { leave(); P.v = 0; return; } if (ride || going || lift) return;
-    const sky = zones.filter(z => z.air && !z.hover && z.H >= 30); let z = active;
+    const sky = live.filter(z => z.air && !z.hover && z.H >= 30); let z = active;
     if (!sky.includes(z)) { const fit = q => Math.abs(Math.log(q.H / 90)); z = sky.filter(q => q.spot.b === active.spot.b).sort((a, b) => fit(a) - fit(b))[0] || sky.sort((a, b) => dist(a) - dist(b))[0]; if (!z) return toast('Belum ada foto udara untuk jet.'); await visit(z.spot, z); if (dead || active !== z) return; }
     if (tool) equip(tool); wreck = null; ride = 'jet'; setFly(true); P.dir = C.yaw; P.y = Math.max(P.y, z.H * .85); C.pitch = Math.max(-16, Math.min(4, C.pitch)); Object.assign(J, { v: cruise(), load: 0 }); plane.racks.forEach(m => { m.visible = true; }); plane.group.visible = true; plane.light(z.image, z.scene.heading); war.field(z);
     W.classList.add('jetting'); $('[data-a=jet]', W).setAttribute('aria-pressed', true); $('.w-fire', W).hidden = $('.w-cross', W).hidden = false; toast(coarse ? 'Bidik balon sasaran, lalu tekan tombol merah.' : 'Bidik balon sasaran, lalu klik atau tekan X. G untuk kursi lontar.');
@@ -117,7 +120,7 @@ export default async function world(el, c, [slug, sceneSlug]) {
     const k = Math.min(1, Math.max(0, J.t - 1.3) / .8), e = k * (1 + .35 * Math.sin(k * Math.PI)); para.cloth.position.set(P.x, P.y, P.z); para.cloth.scale.set(Math.max(.05, e), .5 + .5 * k, Math.max(.05, e)); para.cloth.rotation.set(Math.sin(J.t * 1.1) * .07, -P.dir / deg, Math.sin(J.t * .8) * .09);
   }
   const power = () => active.air && !active.hover ? Math.max(1.5, active.H / 9) : 1; // di foto udara jaraknya jauh, jadi gerak dan kembang apinya dibesarkan
-  const ofBuilding = () => zones.filter(z => z.spot.b === active.spot.b), dist = z => Math.hypot(z.x - P.x, z.z - P.z);
+  const ofBuilding = () => live.filter(z => z.spot.b === active.spot.b), dist = z => Math.hypot(z.x - P.x, z.z - P.z);
   /** Foto berikutnya bila terbang naik atau turun dari foto yang sekarang. */
   const above = () => { const l = ofBuilding().filter(z => z.air && z.H > Math.max(12, active.H * 1.2)).sort((a, b) => a.H - b.H); return l.filter(z => z.H < l[0].H * 1.2).sort((a, b) => dist(a) - dist(b))[0]; };
   const below = () => { if (!active.air) return; const l = ofBuilding(), a = l.filter(z => z.air && !z.hover && z.H < active.H * .83).sort((a, b) => b.H - a.H)[0]; return a || l.filter(z => !z.air).sort((a, b) => dist(a) - dist(b))[0]; };
@@ -139,7 +142,9 @@ export default async function world(el, c, [slug, sceneSlug]) {
     } else if (ok) { P.x = zone.x; P.z = zone.z; P.v = 0; C.yaw = P.dir = wrap(zone.scene.heading + (zone.scene.initial_yaw || 0)); C.pitch = -8; enter(zone); toggleMap(false); } else toast('Foto area itu gagal diunduh. Periksa koneksi Anda.', true);
     W.classList.remove('fade'); going = false;
   }
-  const hero = c.settings.site?.hero_scene, last = pref('dunia'), back = !target && last?.slice(0, 3).every(Number.isFinite) && zones.find(z => (last[3] ? z.scene.id === last[3] : !z.air) && z.ratio(last[0], last[1]) < EDGE);
+  /** Foto lain di titik yang sama dari waktu yang berbeda, dilihat ke arah yang sama. */
+  async function travel(id) { const z = zones.find(q => q.scene.id === id), { yaw, pitch } = C; if (!z || going) return; await visit(z.spot, z); if (active === z) { C.yaw = P.dir = yaw; C.pitch = pitch; } }
+  const hero = c.settings.site?.hero_scene, last = pref('dunia'), lastId = c.sceneById(last?.[3])?.now?.id || last?.[3], back = !target && last?.slice(0, 3).every(Number.isFinite) && live.find(z => (lastId ? z.scene.id === lastId : !z.air) && z.ratio(last[0], last[1]) < EDGE);
   const first = back || (sceneSlug && zones.find(z => z.spot === target && z.scene.slug === sceneSlug)) || (target || spots.find(p => p.walk && `${p.b.slug}/${p.walk.slug}` === hero) || spots.find(p => p.walk)).zone;
   if (back) [P.x, P.z, C.yaw] = last; else { P.x = first.x; P.z = first.z; C.yaw = wrap(first.scene.heading + (first.scene.initial_yaw || 0)); }
   P.dir = C.yaw;
@@ -148,10 +153,10 @@ export default async function world(el, c, [slug, sceneSlug]) {
   // ------------------------------------------------------------ kontrol
   const jump = () => { if (!ride && !fly && P.y === 0) P.vy = 4.6; };
   const equip = k => { if (ride && tool !== k) return; tool = tool === k ? null : k; for (const n in guns) { guns[n].visible = tool === n; $(`[data-a=${n}]`, W).setAttribute('aria-pressed', tool === n); } $('.w-fire', W).hidden = $('.w-cross', W).hidden = !tool; keys.delete('fire'); kit.ready(); };
-  const takeOff = () => { if (ride === 'jet') return leave(); if (ride) return; if (!fly) { setFly(true); P.y = Math.max(P.y, 1.2); return; } if (!active.air) return setFly(false); const g = zones.filter(z => !z.air && z.spot.b === active.spot.b).sort((a, b) => dist(a) - dist(b))[0]; g ? visit(g.spot, g) : toast('Belum ada foto setinggi orang di bawah sini.'); };
+  const takeOff = () => { if (ride === 'jet') return leave(); if (ride) return; if (!fly) { setFly(true); P.y = Math.max(P.y, 1.2); return; } if (!active.air) return setFly(false); const g = live.filter(z => !z.air && z.spot.b === active.spot.b).sort((a, b) => dist(a) - dist(b))[0]; g ? visit(g.spot, g) : toast('Belum ada foto setinggi orang di bawah sini.'); };
   const act = {
     fold: () => { folded = !folded; pref('dunia-panel-kecil', folded); $('#wnear', W).classList.toggle('fold', folded); near = ''; hud.t = 0; }, help, view: () => { C.dist = C.dist < .6 ? 4.6 : 0; }, map: () => toggleMap(), fly: takeOff, jet: board, eject, api: () => equip('api'), air: () => equip('air'), mute: t => { kit.sound.mute = !kit.sound.mute; t.setAttribute('aria-pressed', kit.sound.mute); render(t, icon(kit.sound.mute ? 'fa-volume-xmark' : 'fa-volume-high')); }, run: t => { run = !run; t.setAttribute('aria-pressed', run); },
-    next: () => goal && visit(goal), go: t => visit(spots[t.dataset.i]), open: t => { save(); location.hash = `#/tur/${t.dataset.to}`; }
+    next: () => goal && visit(goal), go: t => visit(spots[t.dataset.i]), era: t => travel(t.dataset.id), open: t => { save(); location.hash = `#/tur/${t.dataset.to}`; }
   };
   on(W, 'click', '[data-a]', (e, t) => { act[t.dataset.a](t); if (e.detail) t.blur(); });
   on(W, 'pointerdown', '[data-hold]', (e, t) => { t.setPointerCapture(e.pointerId); keys.add(t.dataset.hold); if (t.dataset.hold === 'up') jump(); if (ride === 'jet' && t.dataset.hold === 'fire') shots = .02; });
@@ -223,7 +228,7 @@ export default async function world(el, c, [slug, sceneSlug]) {
     if (!found.has(at.id)) { found.add(at.id); pref('ditemukan', [...found]); toast(`Titik ditemukan: ${at.title}`); }
     // Di tepi foto, tawarkan area berikutnya yang searah dengan pandangan.
     const ahead = onward = !active.air && active.ratio(P.x, P.z) > .6 && by.find(o => o.p !== at && o.p.rank === 2 && o.d < SEE && Math.abs(wrap(bearing(P.x, P.z, o.p.x, o.p.z)[0] - C.yaw)) < 40)?.p, k = active.scene.id + (ahead ? '>' + ahead.id : '');
-    if (k !== near) { near = k; $('#wnear', W).classList.toggle('ahead', !!ahead); render($('#wnear', W), html`<button class="w-min" data-a="fold" aria-expanded="${!folded}" aria-label="${folded ? 'Tampilkan' : 'Kecilkan'} panel foto">${icon(folded ? 'fa-street-view' : 'fa-minus')}</button><p>${ahead ? 'Tepi foto ini. Lanjutkan ke area berikutnya:' : html`<span>Anda ${active.air ? 'terbang' : 'berjalan'} di dalam foto 360° asli.</span> Buka foto lengkapnya:`}</p><div class="row">${ahead ? html`<button class="btn small primary" data-a="go" data-i="${spots.indexOf(ahead)}">${icon('fa-person-walking')} ${ahead.title}</button>` : [active.scene, ...at.list.filter(s => s !== active.scene)].slice(0, 5).map((s, i) => html`<button class="btn small ${i ? '' : 'primary'}" data-a="open" data-to="${at.b.slug}/${s.slug}">${icon(s.altitude_m > 20 || /udara|atas/.test(s.slug) ? 'fa-helicopter' : 'fa-street-view')} ${s.title}</button>`)}</div>`); }
+    if (k !== near) { near = k; $('#wnear', W).classList.toggle('ahead', !!ahead); render($('#wnear', W), html`<button class="w-min" data-a="fold" aria-expanded="${!folded}" aria-label="${folded ? 'Tampilkan' : 'Kecilkan'} panel foto">${icon(folded ? 'fa-street-view' : 'fa-minus')}</button><p>${ahead ? 'Tepi foto ini. Lanjutkan ke area berikutnya:' : html`<span>Anda ${active.air ? 'terbang' : 'berjalan'} di dalam foto 360° ${active.scene.now ? `lama (${eraName(active.scene)})` : 'asli'}.</span> Buka foto lengkapnya:`}</p><div class="row">${ahead ? html`<button class="btn small primary" data-a="go" data-i="${spots.indexOf(ahead)}">${icon('fa-person-walking')} ${ahead.title}</button>` : [active.scene, ...at.list.filter(s => s !== active.scene)].slice(0, 5).map((s, i) => html`<button class="btn small ${i ? '' : 'primary'}" data-a="open" data-to="${at.b.slug}/${s.slug}">${icon(s.altitude_m > 20 || /udara|atas/.test(s.slug) ? 'fa-helicopter' : 'fa-street-view')} ${s.title}</button>`)}${ahead ? '' : active.scene.times.filter(s => s.id !== active.scene.id).map(s => html`<button class="btn small" data-a="era" data-id="${s.id}">${icon('fa-clock-rotate-left')} ${s.now ? `Lihat ${eraName(s)}` : 'Kembali ke terkini'}</button>`)}</div>`); }
     $('#wplace', W).textContent = active.scene.title; $('#wkuula', W).hidden = !active.kuula;
     $('#wsub', W).textContent = `${at.b.name} · ${spots.filter(p => found.has(p.id)).length} dari ${spots.length} titik ditemukan${fly ? ` · ketinggian ${Math.round(P.y)} m` : ''}${ride === 'jet' ? ` · sasaran kena ${war.hits}` : ''}`;
     goal = (by.find(o => o.p.walk && !found.has(o.p.id)) || by.find(o => !found.has(o.p.id)))?.p; const g = $('.w-next', W); g.hidden = !goal;
@@ -247,7 +252,7 @@ export default async function world(el, c, [slug, sceneSlug]) {
     if (P.v > .05 && !lift) {
       const go = aim ? C.yaw + Math.atan2(s, f) * deg : P.dir, dx = Math.sin(go / deg) * P.v * dt, dz = -Math.cos(go / deg) * P.v * dt;
       // Pengunjung selalu berada di dalam foto. Di tepinya ia menyusuri dinding, atau masuk ke foto sebelah bila keduanya bersambung.
-      const at = active.ratio(P.x, P.z), free = (x, z) => active.ratio(x, z) < Math.max(EDGE, at - 1e-4) || (!active.air && zones.some(q => q !== active && !q.air && q.ready && q.ratio(x, z) < EDGE));
+      const at = active.ratio(P.x, P.z), free = (x, z) => active.ratio(x, z) < Math.max(EDGE, at - 1e-4) || (!active.air && live.some(q => q !== active && !q.air && q.ready && q.ratio(x, z) < EDGE));
       const open = free(P.x + dx, P.z + dz); press = open || !aim ? 0 : press + dt;
       if (press > .7 && onward && !going) { press = 0; toast(`Lanjut ke ${onward.title}`); visit(onward, onward.zone, true); }
       if (open) { P.x += dx; P.z += dz; } else if (free(P.x + dx, P.z)) P.x += dx; else if (free(P.x, P.z + dz)) P.z += dz;
