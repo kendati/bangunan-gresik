@@ -1,3 +1,4 @@
+import '../lib/fresh.js';
 import { $, html, render, icon, busy, toast, on } from '../lib/dom.js';
 import { db, run } from '../services/api.js';
 import { useKendati, openKendati } from './kendati.js';
