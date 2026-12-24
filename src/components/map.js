@@ -19,7 +19,7 @@ export async function buildingMap(el, buildings) {
     const go = s => `#/dunia/${b.slug}/${s.slug}`, ic = s => icon(walkable(s, foto) ? 'fa-person-walking' : 'fa-feather');
     return html`<a class="btn enter-world small" href="${go(list[0])}">${ic(list[0])} Masuk ke dunia</a>${list.length > 1 ? html`<p>Atau mulai dari foto ini:</p><ul>${list.map(s => html`<li><a href="${go(s)}">${ic(s)} ${s.title}</a></li>`)}</ul>` : ''}`;
   };
-  osm.addTo(map);
+  sat.addTo(map);
   L.control.layers({ Peta: osm, Satelit: sat }, null, { collapsed: false }).addTo(map);
   map.on('focus click', () => map.scrollWheelZoom.enable()); map.on('blur', () => map.scrollWheelZoom.disable());
   const api = {
