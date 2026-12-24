@@ -28,7 +28,7 @@ Di peta, kartu tiap lokasi memuat "Masuk ke dunia" dan daftar foto lokasi itu ya
 - **Alat.** Pistol kembang api dan pistol air ada di `src/world/tools.js`; suaranya dibuat di browser.
 - **Benda di dekat kamera** (orang, motor) tampak rebah di lantai, karena satu foto tidak menyimpan kedalaman. Foto tambahan setiap 5 sampai 10 m mengurangi hal ini.
 - **Hanya foto asli.** Pengunjung tidak bisa keluar dari area foto; tidak ada bangunan atau tanah buatan. Pindah area lewat label, tepi foto, atau peta.
-- **Panorama Kuula** tampil sebagai label biru yang membuka tur 360°, karena gambarnya berada di dalam iframe. Di dashboard, ubah Sumber scene itu ke panorama sendiri lalu unggah foto aslinya; titiknya otomatis menjadi kuning.
+- **Panorama Kuula** ikut dijelajahi (`src/world/kuula.js`). Gambarnya tetap di iframe Kuula di belakang kanvas; arah dan zoomnya dihitung dari posisi pengunjung (`seen` di `geo.js`), jadi yang didekati membesar. Tinggi kamera dan jarak dinding hanya perkiraan. Mengunggah foto aslinya lewat dashboard memberi ruang yang lebih akurat.
 - **three.min.js** dibuat dari three 0.188.0 dengan esbuild, hanya memuat kelas yang dipakai di `src/world` dan `src/pages/world.js`.
 
 ## Fitur studio setara Kuula

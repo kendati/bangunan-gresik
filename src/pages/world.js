@@ -35,7 +35,7 @@ export default async function world(el, c, [slug, sceneSlug]) {
   render(el, html`<div class="world" id="world"><canvas aria-label="Dunia Gresik tiga dimensi"></canvas><div class="w-labels"></div>
     <header class="t-top"><a class="icon-btn" href="#/" aria-label="Kembali ke peta">${icon('fa-arrow-left')}</a><div class="t-title"><h1 id="wplace">Dunia Gresik</h1><span id="wsub"></span></div><div class="t-act"><button class="icon-btn" data-a="mute" aria-pressed="false" aria-label="Matikan suara">${icon('fa-volume-high')}</button><button class="icon-btn" data-a="view" aria-label="Ganti sudut pandang">${icon('fa-eye')}</button><button class="icon-btn" data-a="help" aria-label="Bantuan">${icon('fa-question')}</button></div></header>
     <button class="w-next" data-a="next" hidden><i class="fa-solid fa-location-arrow" aria-hidden="true"></i><span></span></button>
-    <div class="w-mini"><div id="wmini"></div><button data-a="map" aria-label="Buka peta besar"></button></div><span class="w-attr">Peta &copy; OpenStreetMap</span>
+    <div class="w-mini"><div id="wmini"></div><button data-a="map" aria-label="Buka peta besar"></button></div><span class="w-attr">Peta &copy; OpenStreetMap<span id="wkuula" hidden>, foto Kuula</span></span>
     <div class="w-near" id="wnear" role="status"></div>
     <div class="w-stick" aria-hidden="true"><i></i></div><div class="w-btns"><button class="icon-btn" data-a="run" aria-pressed="false" aria-label="Lari">${icon('fa-person-running')}</button><button class="icon-btn" data-hold="up" aria-label="Lompat atau naik">${icon('fa-arrow-up')}</button><button class="icon-btn w-down" data-hold="down" aria-label="Turun">${icon('fa-arrow-down')}</button></div>
     <div class="w-tools" role="toolbar" aria-label="Terbang dan alat"><button class="icon-btn" data-a="fly" aria-pressed="false" aria-label="Terbang (F)">${icon('fa-feather')}</button><button class="icon-btn" data-a="api" aria-pressed="false" aria-label="Pistol kembang api (1)">${icon('fa-wand-sparkles')}</button><button class="icon-btn" data-a="air" aria-pressed="false" aria-label="Pistol air (2)">${icon('fa-droplet')}</button></div><button class="icon-btn w-fire" data-hold="fire" aria-label="Tembak (X)" hidden>${icon('fa-bullseye')}</button><div class="w-cross" aria-hidden="true" hidden></div>
@@ -44,10 +44,10 @@ export default async function world(el, c, [slug, sceneSlug]) {
   const W = $('#world', el), canvas = $('canvas', W), load = $('#load', W);
   const fail = m => render(load, html`<div><strong>Dunia belum bisa ditampilkan</strong><span>${m}</span><a class="btn primary" href="#/">Ke peta</a></div>`);
   if (!spots.some(p => p.walk)) return fail('Data foto gagal diunduh. Periksa koneksi Anda.');
-  let T, photoZone, avatar, tools, gun, renderer;
+  let T, photoZone, kuulaZone, avatar, tools, gun, renderer;
   try {
-    [T, { photoZone }, { avatar }, { tools, gun }] = await Promise.all([import('../../vendor/three.min.js'), import('../world/photo.js'), import('../world/avatar.js'), import('../world/tools.js')]);
-    renderer = new T.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+    [T, { photoZone }, { kuulaZone }, { avatar }, { tools, gun }] = await Promise.all([import('../../vendor/three.min.js'), import('../world/photo.js'), import('../world/kuula.js'), import('../world/avatar.js'), import('../world/tools.js')]);
+    renderer = new T.WebGLRenderer({ canvas, alpha: true, antialias: true, powerPreference: 'high-performance' });
   } catch (e) { console.error(e); fail(renderer === undefined && T ? 'Perangkat ini tidak mendukung grafis 3D (WebGL 2).' : 'Berkasnya gagal diunduh. Periksa koneksi Anda.'); return; }
   renderer.outputColorSpace = T.LinearSRGBColorSpace; renderer.autoClear = false;
   const coarse = matchMedia('(pointer: coarse)').matches; W.classList.toggle('touch', coarse);
@@ -56,7 +56,7 @@ export default async function world(el, c, [slug, sceneSlug]) {
   const photos = new T.Scene(), front = new T.Scene(), cam = new T.PerspectiveCamera(65, 1, .1, 4000);
   const sun = new T.DirectionalLight(0xfff1d8, 1.5); sun.position.set(.5, 1, .35); front.add(new T.HemisphereLight(0xffffff, 0xd8d2c8, 2.3), sun);
   const me = avatar(); front.add(me.group);
-  const hd = canHD(16384), zones = spots.flatMap(p => p.list.filter(s => walkable(s, foto) || flyable(s)).map(s => Object.assign(photoZone(s, walkable(s, foto) ? lineOf(s, foto) : null, HOVER.includes(s.panorama_url)), { spot: p })));
+  const hd = canHD(16384), zones = spots.flatMap(p => p.list.filter(s => walkable(s, foto) || flyable(s)).map(s => Object.assign(s.provider === 'kuula' ? kuulaZone(s, !walkable(s, foto), W) : photoZone(s, walkable(s, foto) ? lineOf(s, foto) : null, HOVER.includes(s.panorama_url)), { spot: p })));
   spots.forEach(p => { p.zone = zones.find(z => z.scene === p.walk); });
   const kit = tools(front, (x, y, z) => !active || active.hit(x, y, z)), guns = { api: gun('api'), air: gun('air') };
   Object.values(guns).forEach(g => { g.position.y = -.5; g.visible = false; me.hand.add(g); });
@@ -180,7 +180,7 @@ export default async function world(el, c, [slug, sceneSlug]) {
     // Di tepi foto, tawarkan area berikutnya yang searah dengan pandangan.
     const ahead = onward = !active.air && active.ratio(P.x, P.z) > .6 && by.find(o => o.p !== at && o.p.rank === 2 && o.d < SEE && Math.abs(wrap(bearing(P.x, P.z, o.p.x, o.p.z)[0] - C.yaw)) < 40)?.p, k = active.scene.id + (ahead ? '>' + ahead.id : '');
     if (k !== near) { near = k; $('#wnear', W).classList.toggle('ahead', !!ahead); render($('#wnear', W), html`<button class="w-min" data-a="fold" aria-expanded="${!folded}" aria-label="${folded ? 'Tampilkan' : 'Kecilkan'} panel foto">${icon(folded ? 'fa-street-view' : 'fa-minus')}</button><p>${ahead ? 'Tepi foto ini. Lanjutkan ke area berikutnya:' : html`<span>Anda ${active.air ? 'terbang' : 'berjalan'} di dalam foto 360° asli.</span> Buka foto lengkapnya:`}</p><div class="row">${ahead ? html`<button class="btn small primary" data-a="go" data-i="${spots.indexOf(ahead)}">${icon('fa-person-walking')} ${ahead.title}</button>` : [active.scene, ...at.list.filter(s => s !== active.scene)].slice(0, 5).map((s, i) => html`<button class="btn small ${i ? '' : 'primary'}" data-a="open" data-to="${at.b.slug}/${s.slug}">${icon(s.altitude_m > 20 || /udara|atas/.test(s.slug) ? 'fa-helicopter' : 'fa-street-view')} ${s.title}</button>`)}</div>`); }
-    $('#wplace', W).textContent = active.scene.title;
+    $('#wplace', W).textContent = active.scene.title; $('#wkuula', W).hidden = !active.kuula;
     $('#wsub', W).textContent = `${at.b.name} · ${spots.filter(p => found.has(p.id)).length} dari ${spots.length} titik ditemukan${fly ? ` · ketinggian ${Math.round(P.y)} m` : ''}`;
     goal = (by.find(o => o.p.walk && !found.has(o.p.id)) || by.find(o => !found.has(o.p.id)))?.p; const g = $('.w-next', W); g.hidden = !goal;
     if (goal) { const [dir, d] = bearing(P.x, P.z, goal.x, goal.z); $('span', g).textContent = `${goal.title}, ${meters(d)}`; g.firstElementChild.style.transform = `rotate(${dir - C.yaw - 45}deg)`; }
@@ -188,7 +188,7 @@ export default async function world(el, c, [slug, sceneSlug]) {
     by.forEach(o => { o.p.mark.visible = o.d < 700; o.p.pole.visible = o.d > 6; });
     if (mini) { mini.setView(here(), 17, { animate: false }); dot.setLatLng(here()); turn(dot); }
     const up = fly && above(), down = fly && below();
-    zones.forEach(z => { const d = Math.hypot(z.x - P.x, z.z - P.z); if (z === active) z.load(hd); else if (z === up || z === down || (!z.air && !active.air && d < 60)) z.load(); else if ((z.air || active.air || d > 90) && !z.alpha && !going) z.unload(); });
+    zones.forEach(z => { const d = Math.hypot(z.x - P.x, z.z - P.z); if (z === active) z.load(hd); else if (z.kuula) { if (z !== up && z !== down && !z.alpha && !going) z.unload(); } /* pemutar Kuula berat, dibuka saat dituju saja */ else if (z === up || z === down || (!z.air && !active.air && d < 60)) z.load(); else if ((z.air || active.air || d > 90) && !z.alpha && !going) z.unload(); });
     if (now > saved) { saved = now + 4000; save(); }
   }
   hud.t = 0;
@@ -232,7 +232,7 @@ export default async function world(el, c, [slug, sceneSlug]) {
     if (hy + .35 - dy * d < .3) d = Math.max(0, (hy + .05) / dy);
     const first = d < .8; if (first) d = 0; me.group.visible = !first;
     const side = tool && !first ? Math.min(.75, d * .18) : 0; // geser ke atas bahu supaya bidikan tidak tertutup kepala
-    cam.position.set(P.x + Math.cos(y) * side - dx * d, hy + (first ? 0 : .35) - dy * d, P.z + Math.sin(y) * side - dz * d); cam.rotation.set(p, -y, 0, 'YXZ'); cam.updateMatrixWorld();
+    cam.position.set(P.x + Math.cos(y) * side - dx * d, hy + (first ? 0 : .35) - dy * d, P.z + Math.sin(y) * side - dz * d); cam.rotation.set(p, -y, 0, 'YXZ'); cam.updateMatrixWorld(); active?.aim?.(cam, C.yaw, C.pitch);
   }
   function blend(dt) {
     zones.forEach(z => { if (!active.air && !z.air && z !== active && z.ready && z.ratio(P.x, P.z) < active.ratio(P.x, P.z) * .7) active = z; });
@@ -241,7 +241,7 @@ export default async function world(el, c, [slug, sceneSlug]) {
   const v3 = new T.Vector3();
   function draw() {
     renderer.clear();
-    const vis = zones.filter(z => z.alpha > 0).sort((a, b) => (a === active) - (b === active));
+    const vis = zones.filter(z => z.alpha > 0 && z.mesh).sort((a, b) => (a === active) - (b === active));
     vis.forEach(z => { photos.add(z.mesh); renderer.clearDepth(); renderer.render(photos, cam); photos.remove(z.mesh); });
     if (vis.length) renderer.clearDepth();
     renderer.render(front, cam);

@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { POSISI, walkable, flyable, settle, lineOf } from '../src/world/spots.js';
-import { toXZ, toLL, groundLine, bearing } from '../src/world/geo.js';
+import { toXZ, toLL, groundLine, bearing, seen } from '../src/world/geo.js';
 const read = f => JSON.parse(fs.readFileSync(new URL('../assets/' + f, import.meta.url)));
 const near = (a, b, e = 1e-6) => assert.ok(Math.abs(a - b) < e, `${a} bukan ${b}`);
 test('koordinat bolak-balik dan jarak dalam meter', () => {
@@ -19,9 +19,15 @@ test('garis tanah cocok dengan foto yang ada', () => {
   const foto = read('dunia/foto.json'), seed = read('data/seed.json');
   for (const [k, line] of Object.entries(foto)) { const s = seed.scenes.find(x => x.panorama_url === k); assert.ok((s?.latitude || POSISI[k]) && s.heading != null && s.altitude_m > 0, k); assert.ok(line.every(p => p.length === 2 && p[1] < 0), k); }
 });
-test('foto baru langsung bisa dimasuki, Kuula tidak', () => {
+test('foto baru dan Kuula langsung bisa dimasuki', () => {
   const b = { latitude: -7.1, longitude: 112.6 }, s = { provider: 'local_pannellum', panorama_url: 'https://x/baru.webp' }, t = settle(s, b);
   assert.ok(walkable(s, {}) && !flyable(s)); assert.deepEqual([t.latitude, t.longitude, t.heading, t.altitude_m], [-7.1, 112.6, 0, 1.6]); near(groundLine(lineOf(t, {}), t.altitude_m)(77), 5);
   const u = { ...s, altitude_m: 60 }; assert.ok(flyable(u) && !walkable(u, {}) && walkable(u, { [u.panorama_url]: [[0, -20]] }));
-  assert.ok(!walkable({ provider: 'kuula', kuula_url: 'https://kuula.co/share/x' }, {}));
+  const k = { provider: 'kuula', kuula_url: 'https://kuula.co/share/x', title: 'Udara 40 m' }, d = { ...k, title: 'Di Dalam Pendopo' };
+  assert.ok(flyable(k) && !walkable(k, {}) && walkable(d, {})); assert.equal(settle(k, b).altitude_m, 40); assert.equal(settle(d, b).altitude_m, 3);
+});
+test('pandangan Kuula mengikuti posisi pengunjung', () => {
+  const o = seen([0, 0, 0], 30, 10, 20, 3); near(o.yaw, 30); near(o.pitch, 10); near(o.scale, 1);
+  assert.ok(seen([0, 0, -10], 0, 0, 20, 3).scale > 1.9, 'maju sepuluh meter ke utara membuat depan membesar'); assert.ok(seen([0, 0, -10], 180, 0, 20, 3).scale < .7);
+  assert.ok(seen([10, 0, 0], 0, 0, 20, 3).yaw > 25, 'bergeser ke timur menggeser yang tampak di utara'); const f = seen([0, 0, 0], 0, -45, 20, 3); near(f.pitch, -45); near(f.scale, 1);
 });
