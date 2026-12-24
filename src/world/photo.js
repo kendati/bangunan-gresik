@@ -38,6 +38,8 @@ export function photoZone(scene, line, hover = false) {
     scene, mesh, x, z, H, air, hover, floor: hover ? H * .5 : air ? H * .45 : 0, ceil: hover ? H * 1.3 : air ? H * 1.6 : Math.max(5, H * 1.8),
     /** Apakah titik ini sudah menembus dinding foto? Di atas dinding hanya ada langit. */
     hit(px, py, pz) { const [b, r] = area.at(px, pz), D = ring[Math.round(slot(b)) % N]; return r > D * .97 && py < H + D * .6; },
+    /** Gambar foto yang sedang dipakai, untuk pantulan di badan jet. */
+    get image() { return mat.uniforms.foto.value?.image; },
     get ready() { return ready; }, get alpha() { return mat.uniforms.a.value; }, set alpha(v) { mat.uniforms.a.value = v; mesh.visible = v > 0; },
     /** Seberapa jauh posisi ini dari tengah foto; 1 berarti di ujung jangkauannya. */
     ratio: area.ratio, raw: area.raw,
