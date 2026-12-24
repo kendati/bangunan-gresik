@@ -11,7 +11,7 @@ export function kuulaProvider(root, scene, { onLoad, onError, onPost, onKuulaHot
   let K, frame = null, dead = false, cam = null, home = null, post = null, spots = [], picking = false, spin = false, drag = null, ready = false, queued = null, wait;
   pins.className = 'kuula-pins';
   f.title = scene.title; f.allow = 'fullscreen; gyroscope; accelerometer; xr-spatial-tracking'; f.className = 'kuula-frame'; f.referrerPolicy = 'strict-origin-when-cross-origin';
-  const slow = setTimeout(() => { if (!dead) onError('Kuula belum merespons. Pastikan panorama masih ada dan boleh dibagikan.'); }, 20000);
+  const slow = setTimeout(() => { if (!dead) onError('Kuula belum merespons. Pastikan panorama masih ada dan boleh dibagikan.'); }, 45000);
   const size = () => [pins.clientWidth, pins.clientHeight];
   const aim = o => { if (ready) K.setOrientation(frame, { ...cam, ...o }); else queued = { ...queued, ...o }; };
   // Perintah arah sebelum gambar siap membuat laporan arah Kuula meleset, jadi ditahan sampai pesan postready.

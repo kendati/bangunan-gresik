@@ -1,3 +1,4 @@
+import './lib/fresh.js';
 import { $, html, render, icon } from './lib/dom.js';
 import { catalog, state } from './services/api.js';
 

@@ -25,6 +25,7 @@ Di peta, kartu tiap lokasi memuat "Masuk ke dunia" dan daftar foto lokasi itu ya
 - **Pintu masuk.** Tidak ada menu Dunia. Pengunjung masuk dari tombol "Jalan di dunia Gresik" di halaman Peta yang membuka daftar titik, atau dari kartu lokasi di peta. `#/dunia` lama dialihkan ke daftar itu, `#/dunia/<lokasi>/<titik>` langsung masuk, dan `#/dunia/lanjut` kembali ke posisi terakhir.
 - **Jangkauan.** Dinding foto tetap di tempat aslinya; didorong lebih jauh, orang dan benda di foto jadi rebah di tanah. Mendorong ke tepi foto sekitar 0,7 detik melanjutkan ke area jalan berikutnya yang searah. Foto udara bisa dijelajahi sampai 2 kali tinggi kameranya.
 - **Terbang.** Foto udara menjadi area terbang; naik atau turun melewati batasnya menyambung ke foto lain di bangunan yang sama. Foto di daftar `HOVER` (`src/world/spots.js`) hanya bisa dijelajahi sambil melayang.
+- **Jangkauan.** Pengunjung bisa berjalan atau terbang sampai 4 kali jarak dinding foto, minimal 60 m (`roam` di `geo.js`). Setelah setengah jalan foto ikut bergeser dan mendekat makin pelan, jadi dindingnya tidak pernah tertembus. Dari luar fotonya tidak ada gambar baru; itu butuh foto tambahan.
 - **Alat.** Pistol kembang api dan pistol air ada di `src/world/tools.js`; suaranya dibuat di browser.
 - **Benda di dekat kamera** (orang, motor) tampak rebah di lantai, karena satu foto tidak menyimpan kedalaman. Foto tambahan setiap 5 sampai 10 m mengurangi hal ini.
 - **Hanya foto asli.** Pengunjung tidak bisa keluar dari area foto; tidak ada bangunan atau tanah buatan. Pindah area lewat label, tepi foto, atau peta.
@@ -50,6 +51,7 @@ Di peta, kartu tiap lokasi memuat "Masuk ke dunia" dan daftar foto lokasi itu ya
 
 ## Keputusan teknis
 
+- **Versi terbaru.** GitHub Pages menyimpan berkas di browser 10 menit. `sw.js` membuat halaman, JS, CSS, dan JSON selalu diperiksa ke server; foto tetap memakai simpanan browser.
 - **Panorama besar.** Versi 4096 px tampil dulu, lalu diganti 8192 px bila perangkat sanggup. Ukurannya 1 sampai 4 MB per foto, jadi ubin multires belum diperlukan. Pertimbangkan `generate.py` dari Pannellum bila nanti memakai foto di atas 8192 px.
 - **Model kawasan.** GLB cocok untuk satu bangunan. Untuk hasil fotogrametri sekawasan, tambahkan penyedia baru di `src/viewer/index.js` yang memakai CesiumJS dan 3D Tiles; antarmuka penampilnya sudah sama.
 - **Anti-spam.** Kiriman dibatasi per pengunjung dan per alamat IP yang di-hash, ditambah kolom jebakan bot. Bila spam tetap lolos, tambahkan Cloudflare Turnstile lewat Edge Function.

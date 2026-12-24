@@ -227,7 +227,8 @@ export default async function world(el, c, [slug, sceneSlug]) {
   }
   function look() {
     const y = C.yaw / deg, p = C.pitch / deg, dx = Math.sin(y) * Math.cos(p), dy = Math.sin(p), dz = -Math.cos(y) * Math.cos(p), hy = 1.65 + P.y;
-    let d = C.dist; const out = r => active?.ratio(P.x - dx * r, P.z - dz * r) > .98;
+    zones.forEach(z => { if (z === active || z.alpha > 0) z.follow(P.x, P.z); });
+    let d = C.dist; const out = r => active?.inside(P.x - dx * r, P.z - dz * r) > .98;
     while (d > .8 && out(d)) d -= .4;
     if (hy + .35 - dy * d < .3) d = Math.max(0, (hy + .05) / dy);
     const first = d < .8; if (first) d = 0; me.group.visible = !first;
@@ -235,7 +236,7 @@ export default async function world(el, c, [slug, sceneSlug]) {
     cam.position.set(P.x + Math.cos(y) * side - dx * d, hy + (first ? 0 : .35) - dy * d, P.z + Math.sin(y) * side - dz * d); cam.rotation.set(p, -y, 0, 'YXZ'); cam.updateMatrixWorld(); active?.aim?.(cam, C.yaw, C.pitch);
   }
   function blend(dt) {
-    zones.forEach(z => { if (!active.air && !z.air && z !== active && z.ready && z.ratio(P.x, P.z) < active.ratio(P.x, P.z) * .7) active = z; });
+    zones.forEach(z => { if (!active.air && !z.air && z !== active && z.ready && z.raw(P.x, P.z) < Math.min(.6, active.raw(P.x, P.z) * .7)) active = z; });
     active.alpha = Math.min(1, active.alpha + dt * 1.8); if (active.alpha === 1) zones.forEach(z => { if (z !== active) z.alpha = 0; }); // foto lama tetap di belakang sampai yang baru utuh
   }
   const v3 = new T.Vector3();
