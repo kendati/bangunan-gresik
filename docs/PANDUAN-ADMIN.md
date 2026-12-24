@@ -16,6 +16,16 @@
 5. Simpan, tekan Pratinjau, putar ke tampilan terbaik, lalu tekan Jadikan arah awal.
 6. Ubah status menjadi Terbit.
 
+## Foto lama dan garis waktu
+
+Foto dari sisi yang sama tetapi waktu berbeda cukup menjadi satu titik.
+
+1. Unggah foto lamanya sebagai scene biasa di bangunan yang sama.
+2. Di Edit scene, isi Foto lama dari titik dengan titik foto terkininya, lalu simpan.
+3. Isi Tanggal foto diambil pada kedua foto. Tanggal terisi sendiri bila masih tersimpan di berkas yang diunggah.
+
+Pengunjung selalu melihat foto terkini lebih dulu dan membuka foto lamanya dari tombol jam di kiri atas. Foto lama tidak muncul di daftar titik, dan hotspot dari titik lain yang menuju ke sana disembunyikan. Untuk membatalkan, pilih "Bukan, ini foto terkini".
+
 ## Hotspot Studio
 
 1. Pilih bangunan dan scene.

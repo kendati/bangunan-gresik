@@ -1,5 +1,6 @@
 import { SUPABASE_URL, SUPABASE_KEY } from '../config.js';
 import { visitor } from '../lib/store.js';
+import { timeline } from '../lib/timeline.js';
 
 export const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 const MSG = { 23505: 'Data dengan nama atau slug itu sudah ada.', 23514: 'Isian belum sesuai aturan. Periksa panjang teks, link, dan angka.', 42501: 'Akun ini tidak punya izin untuk tindakan tersebut.', 23503: 'Data terkait tidak ditemukan.', 22001: 'Teks terlalu panjang.' };
@@ -31,9 +32,10 @@ async function load() {
     state.hotspots = pub(s.hotspots);
   }
   const st = Object.fromEntries(stats.map(s => [s.building_id, s])), cat = Object.fromEntries(categories.map(c => [c.id, c]));
-  buildings = buildings.map(b => ({ ...b, category: cat[b.category_id], scenes: scenes.filter(s => s.building_id === b.id), cover_url: b.cover_url || scenes.find(s => s.building_id === b.id && s.thumbnail_url)?.thumbnail_url || 'assets/logo/ikon.png', stats: st[b.id] || { comment_count: 0, rating_count: 0, rating_avg: null, rating_dist: [0, 0, 0, 0, 0] } }));
+  const { current, past } = timeline(scenes); // `scenes` sebuah bangunan hanya berisi foto terkini; foto lamanya di `past`
+  buildings = buildings.map(b => ({ ...b, category: cat[b.category_id], scenes: current.filter(s => s.building_id === b.id), past: past.filter(s => s.building_id === b.id), cover_url: b.cover_url || scenes.find(s => s.building_id === b.id && s.thumbnail_url)?.thumbnail_url || 'assets/logo/ikon.png', stats: st[b.id] || { comment_count: 0, rating_count: 0, rating_avg: null, rating_dist: [0, 0, 0, 0, 0] } }));
   const open = buildings.filter(b => !b.tour?.unlisted); // tur tidak terdaftar hanya terbuka lewat tautannya
-  return { categories, buildings: open, scenes: scenes.filter(s => open.some(b => b.id === s.building_id)), settings: Object.fromEntries(settings.map(s => [s.key, s.value])), bySlug: s => buildings.find(b => b.slug === s), byId: i => buildings.find(b => b.id === i), sceneById: i => scenes.find(s => s.id === i) };
+  return { categories, buildings: open, scenes: current.filter(s => open.some(b => b.id === s.building_id)), settings: Object.fromEntries(settings.map(s => [s.key, s.value])), bySlug: s => buildings.find(b => b.slug === s), byId: i => buildings.find(b => b.id === i), sceneById: i => scenes.find(s => s.id === i) };
 }
 
 /** Hotspot satu scene, ditambah hotspot dari scene lain di lokasi yang sama yang ditandai tampil di semua foto. */

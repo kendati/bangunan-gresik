@@ -7,7 +7,7 @@ import { buildingMap } from '../components/map.js';
 async function walkList(c) {
   const foto = await photos(), places = c.buildings.map(b => [b, enterable(b, foto)]).filter(([, l]) => l.length);
   if (!places.length) return toast('Belum ada titik yang bisa dijalani.', true);
-  const id = pref('dunia')?.[3], last = id && places.flatMap(([, l]) => l).find(s => s.id === id);
+  const at = pref('dunia')?.[3], id = c.sceneById(at)?.now?.id || at, last = id && places.flatMap(([, l]) => l).find(s => s.id === id);
   modal(html`<h2>Pilih titik untuk mulai berjalan</h2><p class="note">Di dalam foto Anda juga bisa terbang, menyalakan kembang api, dan memakai pistol air.</p>${last ? html`<a class="btn primary" href="#/dunia/lanjut">${icon('fa-rotate-left')} Lanjutkan: ${last.title}</a>` : ''}
     ${places.map(([b, l]) => html`<h3>${b.name}</h3><ul>${l.map(s => html`<li><a href="#/dunia/${b.slug}/${s.slug}">${icon(walkable(s, foto) ? 'fa-person-walking' : 'fa-feather')}<span>${s.title}</span><small>${walkable(s, foto) ? 'Jalan' : 'Terbang'}</small></a></li>`)}</ul>`)}`, { cls: 'walk-list' });
 }
