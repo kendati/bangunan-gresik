@@ -44,10 +44,10 @@ export default async function world(el, c, [slug, sceneSlug]) {
   const W = $('#world', el), canvas = $('canvas', W), load = $('#load', W);
   const fail = m => render(load, html`<div><strong>Dunia belum bisa ditampilkan</strong><span>${m}</span><a class="btn primary" href="#/">Ke peta</a></div>`);
   if (!spots.some(p => p.walk)) return fail('Data foto gagal diunduh. Periksa koneksi Anda.');
-  let T, photoZone, avatar, tools, gun, renderer;
+  let T, photoZone, kuulaZone, avatar, tools, gun, renderer;
   try {
-    [T, { photoZone }, { avatar }, { tools, gun }] = await Promise.all([import('../../vendor/three.min.js'), import('../world/photo.js'), import('../world/avatar.js'), import('../world/tools.js')]);
-    renderer = new T.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+    [T, { photoZone }, { kuulaZone }, { avatar }, { tools, gun }] = await Promise.all([import('../../vendor/three.min.js'), import('../world/photo.js'), import('../world/kuula.js'), import('../world/avatar.js'), import('../world/tools.js')]);
+    renderer = new T.WebGLRenderer({ canvas, alpha: true, antialias: true, powerPreference: 'high-performance' });
   } catch (e) { console.error(e); fail(renderer === undefined && T ? 'Perangkat ini tidak mendukung grafis 3D (WebGL 2).' : 'Berkasnya gagal diunduh. Periksa koneksi Anda.'); return; }
   renderer.outputColorSpace = T.LinearSRGBColorSpace; renderer.autoClear = false;
   const coarse = matchMedia('(pointer: coarse)').matches; W.classList.toggle('touch', coarse);
@@ -56,7 +56,7 @@ export default async function world(el, c, [slug, sceneSlug]) {
   const photos = new T.Scene(), front = new T.Scene(), cam = new T.PerspectiveCamera(65, 1, .1, 4000);
   const sun = new T.DirectionalLight(0xfff1d8, 1.5); sun.position.set(.5, 1, .35); front.add(new T.HemisphereLight(0xffffff, 0xd8d2c8, 2.3), sun);
   const me = avatar(); front.add(me.group);
-  const hd = canHD(16384), zones = spots.flatMap(p => p.list.filter(s => walkable(s, foto) || flyable(s)).map(s => Object.assign(photoZone(s, walkable(s, foto) ? lineOf(s, foto) : null, HOVER.includes(s.panorama_url)), { spot: p })));
+  const hd = canHD(16384), zones = spots.flatMap(p => p.list.filter(s => walkable(s, foto) || flyable(s)).map(s => Object.assign(s.provider === 'kuula' ? kuulaZone(s, !walkable(s, foto), W) : photoZone(s, walkable(s, foto) ? lineOf(s, foto) : null, HOVER.includes(s.panorama_url)), { spot: p })));
   spots.forEach(p => { p.zone = zones.find(z => z.scene === p.walk); });
   const kit = tools(front, (x, y, z) => !active || active.hit(x, y, z)), guns = { api: gun('api'), air: gun('air') };
   Object.values(guns).forEach(g => { g.position.y = -.5; g.visible = false; me.hand.add(g); });
@@ -188,7 +188,7 @@ export default async function world(el, c, [slug, sceneSlug]) {
     by.forEach(o => { o.p.mark.visible = o.d < 700; o.p.pole.visible = o.d > 6; });
     if (mini) { mini.setView(here(), 17, { animate: false }); dot.setLatLng(here()); turn(dot); }
     const up = fly && above(), down = fly && below();
-    zones.forEach(z => { const d = Math.hypot(z.x - P.x, z.z - P.z); if (z === active) z.load(hd); else if (z === up || z === down || (!z.air && !active.air && d < 60)) z.load(); else if ((z.air || active.air || d > 90) && !z.alpha && !going) z.unload(); });
+    zones.forEach(z => { const d = Math.hypot(z.x - P.x, z.z - P.z); if (z === active) z.load(hd); else if (z.kuula) { if (z !== up && z !== down && !z.alpha && !going) z.unload(); } /* pemutar Kuula berat, dibuka saat dituju saja */ else if (z === up || z === down || (!z.air && !active.air && d < 60)) z.load(); else if ((z.air || active.air || d > 90) && !z.alpha && !going) z.unload(); });
     if (now > saved) { saved = now + 4000; save(); }
   }
   hud.t = 0;
@@ -232,7 +232,7 @@ export default async function world(el, c, [slug, sceneSlug]) {
     if (hy + .35 - dy * d < .3) d = Math.max(0, (hy + .05) / dy);
     const first = d < .8; if (first) d = 0; me.group.visible = !first;
     const side = tool && !first ? Math.min(.75, d * .18) : 0; // geser ke atas bahu supaya bidikan tidak tertutup kepala
-    cam.position.set(P.x + Math.cos(y) * side - dx * d, hy + (first ? 0 : .35) - dy * d, P.z + Math.sin(y) * side - dz * d); cam.rotation.set(p, -y, 0, 'YXZ'); cam.updateMatrixWorld();
+    cam.position.set(P.x + Math.cos(y) * side - dx * d, hy + (first ? 0 : .35) - dy * d, P.z + Math.sin(y) * side - dz * d); cam.rotation.set(p, -y, 0, 'YXZ'); cam.updateMatrixWorld(); active?.aim?.(cam, C.yaw, C.pitch);
   }
   function blend(dt) {
     zones.forEach(z => { if (!active.air && !z.air && z !== active && z.ready && z.ratio(P.x, P.z) < active.ratio(P.x, P.z) * .7) active = z; });
@@ -241,7 +241,7 @@ export default async function world(el, c, [slug, sceneSlug]) {
   const v3 = new T.Vector3();
   function draw() {
     renderer.clear();
-    const vis = zones.filter(z => z.alpha > 0).sort((a, b) => (a === active) - (b === active));
+    const vis = zones.filter(z => z.alpha > 0 && z.mesh).sort((a, b) => (a === active) - (b === active));
     vis.forEach(z => { photos.add(z.mesh); renderer.clearDepth(); renderer.render(photos, cam); photos.remove(z.mesh); });
     if (vis.length) renderer.clearDepth();
     renderer.render(front, cam);
