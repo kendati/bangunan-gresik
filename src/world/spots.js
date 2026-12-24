@@ -7,7 +7,7 @@ export const HOVER = ['assets/panoramas/sekolah-rakyat/aula.webp'];
 export const POSISI = { 'assets/panoramas/mini-soccer/udara-13m.webp': [-7.165308, 112.601796] };
 const HIGH = 12, EYE = 1.6, kuula = s => s.provider === 'kuula' && !!s.kuula_url, own = s => (s.provider === 'local_pannellum' && !!s.panorama_url) || kuula(s);
 /** Tinggi kamera. Kuula tidak menyimpannya, jadi dibaca dari judul ("Udara 40 m") atau dikira-kira dari jenis fotonya. */
-const tall = s => s.altitude_m > 0 ? s.altitude_m : !kuula(s) ? EYE : +s.title.match(/(\d+)\s*m\b/i)?.[1] || (/udara|atas/i.test(s.title) ? 35 : 3), high = s => tall(s) > HIGH;
+const tall = s => s.altitude_m > 0 ? s.altitude_m : !kuula(s) ? EYE : +s.title.match(/(\d+)\s*m\b/i)?.[1] || (/udara|atas/i.test(s.title) ? 35 : /depan/i.test(s.title) ? 9 : 3), high = s => tall(s) > HIGH;
 /** Semua foto 360, termasuk yang ada di Kuula, bisa dimasuki. Yang rendah, atau yang punya garis tanah, bisa dijalani. */
 export const walkable = (s, foto) => own(s) && (!!foto[s.panorama_url] || !high(s));
 /** Foto udara: tanahnya cukup datar bila dilihat dari atas, jadi bisa diterbangi tanpa garis tanah. */
