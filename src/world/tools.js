@@ -4,17 +4,35 @@ const rnd = (a, b) => a + Math.random() * (b - a);
 
 /** Suara dibuat langsung di browser, tanpa berkas audio. */
 function sounds() {
-  let A, noise; const self = { mute: false,
-    play(kind) {
+  let A, noise, out, motor; const ctx = () => { A ||= new AudioContext(); if (A.state === 'suspended' && !document.hidden) A.resume(); if (!out) { out = A.createDynamicsCompressor(); out.connect(A.destination); }
+        if (!noise) { noise = A.createBuffer(1, A.sampleRate, A.sampleRate); const d = noise.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; } return A.currentTime; };
+  // Tiap lapisan: jenis saringan (atau 'nada'), frekuensi awal dan akhir, kuat, lama, jeda.
+  const KIND = { launch: [['bandpass', 500, 2600, .16, .5]], boom: [['lowpass', 900, 60, .5, 1.1]], water: [['highpass', 1800, 2600, .05, .16]],
+    missile: [['bandpass', 300, 2400, .5, .5], ['lowpass', 2200, 260, .5, 1.9, .15]], blast: [['highpass', 1400, 300, .35, .14], ['lowpass', 1500, 45, 1.3, 2.4], ['lowpass', 190, 32, 1.4, 4], ['nada', 82, 24, 1.1, 1.5]],
+    eject: [['lowpass', 2600, 120, .8, .5], ['bandpass', 900, 300, .4, 1.5, .1]], chute: [['bandpass', 260, 900, .5, .45], ['lowpass', 700, 120, .4, .5, .3]] };
+  const self = { mute: false,
+    play(kind, loud = 1) {
       if (self.mute) return;
       try {
-        A ||= new AudioContext(); if (A.state === 'suspended') A.resume();
-        if (!noise) { noise = A.createBuffer(1, A.sampleRate, A.sampleRate); const d = noise.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }
-        const [type, f0, f1, vol, len] = { launch: ['bandpass', 500, 2600, .16, .5], boom: ['lowpass', 900, 60, .5, 1.1], water: ['highpass', 1800, 2600, .05, .16] }[kind], t = A.currentTime;
-        const s = A.createBufferSource(), f = A.createBiquadFilter(), g = A.createGain(); s.buffer = noise; f.type = type; f.frequency.setValueAtTime(f0, t); f.frequency.exponentialRampToValueAtTime(f1, t + len); g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.001, t + len);
-        s.connect(f).connect(g).connect(A.destination); s.start(t, Math.random() * .4); s.stop(t + len);
+        const t0 = ctx();
+        KIND[kind].forEach(([type, f0, f1, vol, len, late = 0]) => {
+          const t = t0 + late, g = A.createGain(); g.gain.setValueAtTime(vol * loud, t); g.gain.exponentialRampToValueAtTime(.001, t + len); g.connect(out);
+          if (type === 'nada') { const o = A.createOscillator(); o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + len); o.connect(g); o.start(t); o.stop(t + len); return; }
+          const s = A.createBufferSource(), f = A.createBiquadFilter(); s.buffer = noise; s.loop = true; f.type = type; f.frequency.setValueAtTime(f0, t); f.frequency.exponentialRampToValueAtTime(f1, t + len);
+          s.connect(f).connect(g); s.start(t, Math.random() * .4); s.stop(t + len);
+        });
       } catch { /* tanpa suara pun alatnya tetap jalan */ }
-    }, dispose: () => A?.close() };
+    },
+    /** Deru mesin jet yang terus menyala; 0 mematikannya. */
+    engine(k) {
+      if (self.mute) k = 0; if (!k && !motor) return;
+      try {
+        const t = ctx();
+        if (!motor) { const s = A.createBufferSource(), f = A.createBiquadFilter(), g = A.createGain(), o = A.createOscillator(), w = A.createGain(); s.buffer = noise; s.loop = true; f.type = 'lowpass'; g.gain.value = w.gain.value = 0; o.type = 'triangle'; s.connect(f).connect(g).connect(out); o.connect(w).connect(out); s.start(); o.start(); motor = { f, g, o, w }; }
+        motor.g.gain.setTargetAtTime(k * .3, t, .15); motor.f.frequency.setTargetAtTime(260 + k * 900, t, .2); motor.w.gain.setTargetAtTime(k * .012, t, .15); motor.o.frequency.setTargetAtTime(900 + k * 1100, t, .3);
+      } catch { /* sama seperti di atas */ }
+    },
+    rest(b) { if (A) b ? A.suspend() : A.resume(); }, dispose: () => A?.close() };
   return self;
 }
 
