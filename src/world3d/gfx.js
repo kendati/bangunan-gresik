@@ -84,12 +84,13 @@ export function sky(renderer, langit) {
 /** Pantulan jalan basah: dunia digambar sekali lagi dari bawah tanah. `wet` menambahkan genangan ke sebuah bahan. */
 export function mirror() {
   const rt = new T.WebGLRenderTarget(4, 4, { type: T.HalfFloatType, generateMipmaps: true, minFilter: T.LinearMipmapLinearFilter }), cam = new T.PerspectiveCamera(), m = new T.Matrix4(), v = new T.Vector3(), q = new T.Vector3();
-  const U = { mirrorMap: { value: rt.texture }, mirrorM: { value: m }, mirrorOn: { value: 1 }, wetT: { value: 0 } };
+  const U = { mirrorMap: { value: rt.texture }, mirrorM: { value: m }, mirrorOn: { value: 1 }, mirrorY: { value: 0 }, wetT: { value: 0 } };
   return {
     U, rt,
-    draw(renderer, scene, eye, hide) {
+    /** y0: tinggi permukaan air di sekitar pemain; pantulan hanya berlaku di sekitar ketinggian itu. */
+    draw(renderer, scene, eye, hide, y0 = 0) { U.mirrorY.value = y0;
       cam.fov = eye.fov; cam.aspect = eye.aspect; cam.near = eye.near; cam.far = 150; cam.updateProjectionMatrix();
-      cam.position.copy(eye.position); cam.position.y *= -1; eye.getWorldDirection(v); q.copy(eye.position).add(v); q.y *= -1; cam.up.set(0, 1, 0).applyQuaternion(eye.quaternion); cam.up.y *= -1; cam.lookAt(q); cam.updateMatrixWorld();
+      cam.position.copy(eye.position); cam.position.y = 2 * y0 - cam.position.y; eye.getWorldDirection(v); q.copy(eye.position).add(v); q.y = 2 * y0 - q.y; cam.up.set(0, 1, 0).applyQuaternion(eye.quaternion); cam.up.y *= -1; cam.lookAt(q); cam.updateMatrixWorld();
       m.set(.5, 0, 0, .5, 0, .5, 0, .5, 0, 0, .5, .5, 0, 0, 0, 1).multiply(cam.projectionMatrix).multiply(cam.matrixWorldInverse);
       const was = hide.map(o => o.visible); hide.forEach(o => { o.visible = false; }); const auto = renderer.shadowMap.autoUpdate; renderer.shadowMap.autoUpdate = false;
       renderer.setRenderTarget(rt); renderer.clear(); renderer.render(scene, cam); renderer.setRenderTarget(null); renderer.shadowMap.autoUpdate = auto; hide.forEach((o, i) => { o.visible = was[i]; });
@@ -98,18 +99,18 @@ export function mirror() {
     wet(mat, k = 1, { ulang = false, pudar = 0 } = {}) {
       mat.onBeforeCompile = s => {
         Object.assign(s.uniforms, U, { wetK: { value: k }, foto: FX.foto, derau: DERAU });
-        s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 wPos;').replace('#include <project_vertex>', '#include <project_vertex>\nwPos = (modelMatrix * vec4(transformed, 1.)).xyz;');
+        s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 wPos; varying float wRata;').replace('#include <project_vertex>', '#include <project_vertex>\nwPos = (modelMatrix * vec4(transformed, 1.)).xyz; wRata = 1. - smoothstep(.012, .04, length(normal.xz) / max(.2, normal.y));');
         s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
-          varying vec3 wPos; uniform sampler2D mirrorMap; uniform mat4 mirrorM; uniform float mirrorOn, wetK, wetT, foto; float gPud, gDamp; ${ACAK}`)
+          varying vec3 wPos; varying float wRata; uniform float mirrorY; uniform sampler2D mirrorMap; uniform mat4 mirrorM; uniform float mirrorOn, wetK, wetT, foto; float gPud, gDamp; ${ACAK}`)
           .replace('#include <map_fragment>', `${ulang ? '#include <map_fragment>' : ACAK_MAP}
-          { vec2 p = wPos.xz; ${pudar ? `if (an(p * 7.) * .45 + an(p * 1.9) * .55 < ${pudar.toFixed(2)}) discard;` : ''} float n = an(p * .13) * .55 + an(p * .37 + 9.) * .3 + an(p * 1.3) * .15; gPud = smoothstep(.56, .66, n) * wetK * foto; gDamp = smoothstep(.36, .56, n) * wetK * foto;
+          { vec2 p = wPos.xz; ${pudar ? `if (an(p * 7.) * .45 + an(p * 1.9) * .55 < ${pudar.toFixed(2)}) discard;` : ''} float n = an(p * .13) * .55 + an(p * .37 + 9.) * .3 + an(p * 1.3) * .15; gPud = smoothstep(.56, .66, n) * wetK * foto * wRata; gDamp = smoothstep(.36, .56, n) * wetK * foto;
             diffuseColor.rgb *= .8 + .4 * an(p * .05 + 3.); diffuseColor.rgb *= mix(1., .5, max(gDamp * .8, gPud)); }`)
           .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, .42, gDamp); roughnessFactor = mix(roughnessFactor, .06, gPud);')
           .replace('#include <normal_fragment_maps>', (ulang ? '#include <normal_fragment_maps>' : ACAK_N) + '\nnormal = normalize(mix(normal, normalize((viewMatrix * vec4(0., 1., 0., 0.)).xyz), gPud * .95 + gDamp * .02));')
           .replace('#include <opaque_fragment>', `
-          if (mirrorOn > .5) { vec3 V = normalize(cameraPosition - wPos); float c = max(V.y, 0.), F = .03 + .97 * pow(1. - c, 4.2); vec4 q = mirrorM * vec4(wPos.x, 0., wPos.z, 1.); vec2 r = (an(wPos.xz * 2.6 + wetT) - .5) * vec2(.012, .02);
-            float damp = gDamp * (1. - gPud); vec3 a = textureLod(mirrorMap, q.xy / q.w + r * gPud, gPud > .5 ? .6 : 1.4).rgb, b = textureLod(mirrorMap, q.xy / q.w + (an(wPos.xz * 9.) - .5) * .03, 3.4).rgb;
-            outgoingLight = mix(outgoingLight, a, clamp(F * 1.25, 0., .92) * gPud); outgoingLight = mix(outgoingLight, b, F * .55 * damp); }
+          if (mirrorOn > .5) { vec3 V = normalize(cameraPosition - wPos); float c = max(V.y, 0.), F = .03 + .97 * pow(1. - c, 4.2); vec4 q = mirrorM * vec4(wPos.x, mirrorY, wPos.z, 1.); vec2 r = (an(wPos.xz * 2.6 + wetT) - .5) * vec2(.012, .02);
+            float dekat = 1. - smoothstep(.12, .5, abs(wPos.y - mirrorY)); float damp = gDamp * (1. - gPud) * dekat; vec3 a = textureLod(mirrorMap, q.xy / q.w + r * gPud, gPud > .5 ? .6 : 1.4).rgb, b = textureLod(mirrorMap, q.xy / q.w + (an(wPos.xz * 9.) - .5) * .03, 3.4).rgb;
+            outgoingLight = mix(outgoingLight, a, clamp(F * 1.25, 0., .92) * gPud * dekat); outgoingLight = mix(outgoingLight, b, F * .55 * damp); }
           #include <opaque_fragment>`);
       };
       mat.customProgramCacheKey = () => 'basah' + ulang + pudar; return mat;

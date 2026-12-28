@@ -29,3 +29,13 @@ test('tiap destinasi punya bangunan khas dan titik mulai', () => {
   for (const p of part) assert.match(p, /from: \[-?[\d.]+, -?[\d.]+, \d+/, p.slice(0, 30));
   assert.equal(typeof landmark, 'function');
 });
+
+test('tinggi tanah: tapak bangunan khas rata, tangga menolak motor, lokasi lama tetap datar', async () => {
+  const { ground, BOLEH, MUKA } = await import('../src/world3d/ground.js'), baca = data;
+  // kanvas tiruan: petanya kosong, jadi yang diuji hanya tangga dan ketinggian
+  globalThis.document = { createElement: () => ({ getContext: () => new Proxy({}, { get: (o, k) => k === 'getImageData' ? (x, y, w, h) => ({ data: new Uint8ClampedArray(w * h * 4) }) : o[k] ?? (() => {}), set: () => true }) }) };
+  const G = ground(baca('giri-kedaton')); assert.equal(G.h(0, 0), 0); assert.ok(G.tangga.length > 0);
+  for (const t of G.tangga) { const x = t.ax + t.dx * t.L / 2, z = t.az + t.dz * t.L / 2; assert.equal(G.muka(x, z), MUKA.tangga); assert.ok(G.y(x, z) >= G.h(x, z)); }
+  assert.ok(Object.values(BOLEH).every(b => (b[MUKA.tangga] ?? 0) === 0));
+  const L = ground(baca('kantor-dckpkp')); assert.equal(L.y(300, -200), 0); delete globalThis.document; assert.ok(L.flat);
+});

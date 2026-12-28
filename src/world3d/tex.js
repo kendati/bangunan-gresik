@@ -12,7 +12,7 @@ export function bumps(src, k = 2, step = 1) {
 }
 const pic = async n => { const i = new Image(); i.crossOrigin = 'anonymous'; i.src = new URL(`../../assets/dunia3d/tekstur/${n}.webp`, import.meta.url).href; await i.decode(); return i; };
 /** Tekstur permukaan yang dipotong dari foto 360 Gresik. */
-export async function ground() {
+export async function tekstur() {
   const names = ['aspal', 'paving', 'tanah', 'rumput'], [tembok, langit, ...imgs] = await Promise.all(['tembok', 'langit', ...names].map(pic)), o = {};
   names.forEach((n, i) => { o[n] = { map: texture(imgs[i], { srgb: true, repeat: true, aniso: 16 }), normalMap: texture(bumps(imgs[i], n === 'aspal' ? 2.4 : 3), { repeat: true, aniso: 16 }) }; });
   o.tembok = texture(tembok, { srgb: true, repeat: true }); o.langit = texture(langit); o.langit.wrapS = T.RepeatWrapping; o.langit.flipY = false; o.langit.generateMipmaps = false; o.langit.minFilter = T.LinearFilter; o.foto = imgs[0]; return o;

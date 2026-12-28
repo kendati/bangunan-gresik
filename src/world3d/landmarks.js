@@ -30,9 +30,16 @@ const lines = (P, r, c, m) => { const g = P.map(([a, b]) => { const A = new T.Ve
 const PLACE = {
   /** Alun-alun segitiga di antara dua jalan: tanah terbuka, trembesi besar di tepinya, dan tembok rendah berhuruf putih. */
   'alun-alun-menganti'(s) {
-    const a = -.04, f = s.frame(-22, 5.4, a), [x, , z] = f(0, 0); s.box('isi', x, z, a, 0, 0, .45, 15, .9, .5, '#8f8b82'); s.box('isi', x, z, a, 0, 0, .95, 15.3, .14, .7, '#a7a297'); for (const g of [1, -1]) { const p = f(0, g * .08); s.text('Menganti', p[0], 2.05, p[2], -a + (g > 0 ? 0 : PI), 11.5, 2.1, { fg: '#f3f1ea', glow: .25 }); } for (let i = 0; i < 9; i++) s.box('isi', x, z, a, -5 + i * 1.25, 0, 1.2, .06, .5, .06, '#6b5a4a'); s.wall(x, z, a, 15, .6);
-    for (const [u, v, l, q] of [[-37, 4.6, 7, .1], [4, 6.4, 22, 0]]) s.box('isi', u, v, q, 0, 0, .22, l, .44, .4, '#9a958a'); s.flag(12, -6);
-    return { start: [-8, 2], from: [-38, 11, 90, 1], trees: [[-42, 3.4, 10], [-34, .4, 12], [-26, -2.4, 12], [-17, -5.4, 11], [-8, -8.6, 12], [8, -13, 9], [22, -17, 9], [31, -8, 11], [33, 1, 11], [8, 6.6, 12], [18, 6.4, 13], [28, 6.4, 12], [-12, 7.4, 5]].map(([x, z, h]) => [x * 10, z * 10, h * 10, 0]) };
+    // Letaknya dijiplak dari foto udara 51 m dan 15 m serta foto di trotoar. Di foto sebagian hurufnya sedang dilepas; di sini namanya ditulis lengkap.
+    const a = 1.326, r = random(51), f = s.frame(-22, 7.6, a), [x, , z] = f(0, 0); s.box('isi', x, z, a, 0, 0, .45, 9.4, .9, .5, '#8f8b82'); s.box('isi', x, z, a, 0, 0, .95, 9.6, .12, .66, '#a7a297'); { const p = f(0, .05); s.text('Menganti', p[0], 1.95, p[2], -a, 8.8, 1.9, { fg: '#f3f1ea', glow: .12 }).material.side = T.DoubleSide; } for (let i = 0; i < 8; i++) s.box('isi', x, z, a, -3.9 + i * 1.1, 0, 1.15, .05, .4, .05, '#6b5a4a'); s.wall(x, z, a, 9.4, .6);
+    // tembok batu rendah dan pagar bertiang kuning di sisi jalan utara
+    { const q = -.36, g = s.frame(-24.6, -3.2, q); for (const u of [-4.2, 4.2]) { s.box('isi', -24.6, -3.2, q, u, 0, .4, 2.7, .8, .42, '#7d7a74'); s.box('isi', -24.6, -3.2, q, u, 0, .83, 2.9, .1, .56, '#b9b5ab'); } for (const u of [-1.7, 1.7]) s.box('isi', -24.6, -3.2, q, u, 0, .5, .2, 1, .2, '#d6b23a'); for (const y of [.42, .8]) s.box('isi', -24.6, -3.2, q, 0, 0, y, 5.8, .07, .07, '#b8b4a8'); const [wx, , wz] = g(0, 0); s.wall(wx, wz, q, 11, .4); }
+    // selokan terbuka, lantai semen di sisi selatan, dan sisa lantai putih
+    s.box('isi', -12, 10.4, 0, 0, 0, .012, 29, .02, .55, '#17140f'); s.box('isi', -13, 12.4, 0, 0, 0, .01, 28, .02, 2.6, '#9c968b'); s.box('isi', 9, -9.6, -.3, 0, 0, .012, 9, .02, 2, '#c4c0b6'); s.box('isi', 31.5, 1, 1.35, 0, 0, .012, 10, .02, 3, '#b7b2a7');
+    // puing dan gundukan tanah di tengah
+    for (let i = 0; i < 260; i++) { const u = r() ** .8 * 24, X = 1 - u, Z = -3.4 + r() * 9 + u * .1, w = .08 + r() * .26; s.k.box('isi', w, .04 + r() * .08, w * (.5 + r()), ['#a5533a', '#b9b4a9', '#d5d1c7', '#8c7a67', '#9a4a34'][r() * 5 | 0], X, .03, Z, (r() - .5) * .5, r() * 7, (r() - .5) * .5); }
+    for (let i = 0; i < 46; i++) { const w = .5 + r() * .9; s.k.add('isi', new T.SphereGeometry(1, 7, 4, 0, 7, 0, PI / 2), ['#5b4c3e', '#6b5a49', '#75624f'][r() * 3 | 0], -20 + r() * 21, -.02, 6.4 + r() * 2.4, 0, r() * 7, 0, [w, .18 + r() * .3, w * .8]); }
+    return { start: [-8, 2], from: [-38, 11, 90, 1], trees: [[-61, 7.6, 10], [-50, 5, 10], [-42, 2.6, 11], [-34, .1, 12], [-17.5, -5.6, 11], [-8, -8.8, 12], [1, -10.4, 7], [10, -13.6, 9], [26, -19, 8], [37, -8, 12], [7, 11, 12], [16, 11.6, 13], [27, 11.8, 12], [35, 10.5, 10], [-52, 12.4, 6], [-44, 12.8, 7], [-36, 12.6, 8], [-31, 9.4, 5], [-39, 9.8, 5]].map(([x, z, h]) => [x * 10, z * 10, h * 10, 0]) };
   },
   /** Sekolah Rakyat: letak dan ukuran gedung dijiplak dari foto udara 208 m. */
   'sekolah-rakyat'(s) {
