@@ -3,13 +3,15 @@ import * as T from '../../vendor/three3d.min.js';
 export const SUN = new T.Vector3(-.78, .29, -.5).normalize();
 /** Sakelar tahap grafis untuk pemeriksaan (?tahap=0..4) dan bahan bersama semua permukaan. */
 export const FX = { foto: { value: 1 }, tembus: { value: 1 }, tembok: { value: null } };
+/** Derau halus siap pakai (256 x 256, berulang), jauh lebih ringan daripada dihitung per titik gambar. */
+const DERAU = { value: (() => { const n = 256, a = new Uint8Array(n * n); let s = 7; for (let i = 0; i < a.length; i++) { s = s * 16807 % 2147483647; a[i] = s >> 8 & 255; } const t = new T.DataTexture(a, n, n, T.RedFormat); t.wrapS = t.wrapT = T.RepeatWrapping; t.magFilter = t.minFilter = T.LinearFilter; t.needsUpdate = true; return t; })() };
 // Titik paling terang di foto langit (kolom .433) diputar tepat ke arah matahari.
 const HDRI_PUTAR = (.433 - Math.atan2(SUN.z, SUN.x) / 6.28318).toFixed(5);
 const LANGIT = { langit: { value: null }, hdri: { value: 1 } };
 /** Foto permukaan tanpa pola berulang: dua petak yang digeser acak dipadukan di sepanjang noda lebar. */
 const ACAK = `
-  float ah(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
-  float an(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(ah(i), ah(i + vec2(1,0)), f.x), mix(ah(i + vec2(0,1)), ah(i + vec2(1,1)), f.x), f.y); }
+  uniform sampler2D derau;
+  float an(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return textureLod(derau, (i + f + .5) / 256., 0.).r; }
   vec2 acA, acB; float acK;
   void acakan(vec2 u){ float l = an(u * .31) * 8., i = floor(l); acA = sin(vec2(3., 7.) * i) * 7.; acB = sin(vec2(3., 7.) * (i + 1.)) * 7.; acK = smoothstep(.25, .75, fract(l)); }
   vec4 acak(sampler2D t, vec2 u){ vec2 x = dFdx(u), y = dFdy(u); return mix(textureGrad(t, u + acA, x, y), textureGrad(t, u + acB, x, y), acK); }`;
@@ -21,7 +23,7 @@ const ACAK_MAP = `
     { vec3 mn = acak(normalMap, vNormalMapUv).xyz * 2. - 1.; mn.xy *= normalScale * foto; normal = normalize(tbn * mn); }
   #endif`;
 /** Pasang foto tanpa pola berulang pada bahan biasa. */
-export function acak(mat) { const old = mat.onBeforeCompile, key = mat.customProgramCacheKey(); mat.onBeforeCompile = (s, r) => { old?.call(mat, s, r); s.uniforms.foto = FX.foto; s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform float foto;' + ACAK).replace('#include <map_fragment>', ACAK_MAP).replace('#include <normal_fragment_maps>', ACAK_N); }; mat.customProgramCacheKey = () => key.length + 'acak' + (mat.userData.kode || ''); return mat; }
+export function acak(mat) { const old = mat.onBeforeCompile, key = mat.customProgramCacheKey(); mat.onBeforeCompile = (s, r) => { old?.call(mat, s, r); s.uniforms.foto = FX.foto; s.uniforms.derau = DERAU; s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform float foto;' + ACAK).replace('#include <map_fragment>', ACAK_MAP).replace('#include <normal_fragment_maps>', ACAK_N); }; mat.customProgramCacheKey = () => key.length + 'acak' + (mat.userData.kode || ''); return mat; }
 /** Foto tembok kusam (Menganti) sebagai noda dan butiran cat, dipetakan menurut letaknya di dunia. */
 export function plester(mat, k = 1) {
   mat.onBeforeCompile = s => { Object.assign(s.uniforms, { foto: FX.foto, tembok: FX.tembok, temK: { value: k } }); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 pW, pN;').replace('#include <project_vertex>', '#include <project_vertex>\n{ vec4 q = vec4(transformed, 1.); vec3 n = objectNormal;\n#ifdef USE_INSTANCING\nq = instanceMatrix * q; n = mat3(instanceMatrix) * n;\n#endif\npW = (modelMatrix * q).xyz; pN = mat3(modelMatrix) * n; }');
@@ -73,7 +75,10 @@ export function sky(renderer, langit) {
   const s = new T.Scene(), low = new T.Mesh(new T.SphereGeometry(20, 16, 8, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), new T.MeshBasicMaterial({ color: new T.Color(.16, .135, .12), side: T.BackSide })); // tanah gelap di bawah cakrawala
   const envDome = new T.Mesh(new T.SphereGeometry(30, 32, 24), new T.ShaderMaterial({ side: T.BackSide, uniforms: LANGIT, vertexShader: 'varying vec3 d; void main(){ d = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }', fragmentShader: `varying vec3 d; ${SKY} void main(){ gl_FragColor = vec4(min(sky(normalize(d)), vec3(6.)), 1.); }` }));
   s.add(envDome, low); const p = new T.PMREMGenerator(renderer), env = p.fromScene(s, 0, .1, 100); p.dispose(); low.geometry.dispose(); low.material.dispose(); envDome.geometry.dispose(); envDome.material.dispose();
-  return { dome, env: env.texture, dispose() { env.dispose(); dome.geometry.dispose(); m.dispose(); } };
+  // Awan dihitung sekali lalu disimpan sebagai gambar; tiap bingkai tinggal ditempel.
+  const jadi = new T.WebGLRenderTarget(2048, 1024, { type: T.HalfFloatType, depthBuffer: false }); jadi.texture.wrapS = T.RepeatWrapping; { const S = new T.Scene(), q = new T.Mesh(new T.PlaneGeometry(2, 2), new T.ShaderMaterial({ uniforms: LANGIT, depthTest: false, toneMapped: false, vertexShader: QUAD, fragmentShader: `varying vec2 v; ${SKY} void main(){ float a = v.x * 6.28318, e = v.y * 1.5708; gl_FragColor = vec4(min(sky(vec3(cos(a) * cos(e), sin(e), sin(a) * cos(e))), vec3(40.)), 1.); }` })); q.frustumCulled = false; S.add(q); renderer.setRenderTarget(jadi); renderer.render(S, new T.PerspectiveCamera()); renderer.setRenderTarget(null); q.geometry.dispose(); q.material.dispose(); }
+  m.uniforms = { jadi: { value: jadi.texture } }; m.fragmentShader = 'varying vec3 d; uniform sampler2D jadi; void main(){ vec3 n = normalize(d); gl_FragColor = vec4(textureLod(jadi, vec2(atan(n.z, n.x) / 6.28318, clamp(asin(clamp(n.y, -1., 1.)) / 1.5708, .001, .999)), 0.).rgb, 1.); }'; m.needsUpdate = true;
+  return { dome, env: env.texture, dispose() { env.dispose(); jadi.dispose(); dome.geometry.dispose(); m.dispose(); } };
 }
 
 /** Pantulan jalan basah: dunia digambar sekali lagi dari bawah tanah. `wet` menambahkan genangan ke sebuah bahan. */
@@ -83,7 +88,7 @@ export function mirror() {
   return {
     U, rt,
     draw(renderer, scene, eye, hide) {
-      cam.fov = eye.fov; cam.aspect = eye.aspect; cam.near = eye.near; cam.far = 420; cam.updateProjectionMatrix();
+      cam.fov = eye.fov; cam.aspect = eye.aspect; cam.near = eye.near; cam.far = 200; cam.updateProjectionMatrix();
       cam.position.copy(eye.position); cam.position.y *= -1; eye.getWorldDirection(v); q.copy(eye.position).add(v); q.y *= -1; cam.up.set(0, 1, 0).applyQuaternion(eye.quaternion); cam.up.y *= -1; cam.lookAt(q); cam.updateMatrixWorld();
       m.set(.5, 0, 0, .5, 0, .5, 0, .5, 0, 0, .5, .5, 0, 0, 0, 1).multiply(cam.projectionMatrix).multiply(cam.matrixWorldInverse);
       const was = hide.map(o => o.visible); hide.forEach(o => { o.visible = false; }); const auto = renderer.shadowMap.autoUpdate; renderer.shadowMap.autoUpdate = false;
@@ -92,20 +97,18 @@ export function mirror() {
     /** k: seberapa banyak genangan, 0 sampai 1. */
     wet(mat, k = 1, { ulang = false, pudar = 0 } = {}) {
       mat.onBeforeCompile = s => {
-        Object.assign(s.uniforms, U, { wetK: { value: k }, foto: FX.foto });
+        Object.assign(s.uniforms, U, { wetK: { value: k }, foto: FX.foto, derau: DERAU });
         s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 wPos;').replace('#include <project_vertex>', '#include <project_vertex>\nwPos = (modelMatrix * vec4(transformed, 1.)).xyz;');
         s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
-          varying vec3 wPos; uniform sampler2D mirrorMap; uniform mat4 mirrorM; uniform float mirrorOn, wetK, wetT, foto; float gPud, gDamp; ${ACAK}
-          float wh(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
-          float wn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(wh(i), wh(i + vec2(1,0)), f.x), mix(wh(i + vec2(0,1)), wh(i + vec2(1,1)), f.x), f.y); }`)
+          varying vec3 wPos; uniform sampler2D mirrorMap; uniform mat4 mirrorM; uniform float mirrorOn, wetK, wetT, foto; float gPud, gDamp; ${ACAK}`)
           .replace('#include <map_fragment>', `${ulang ? '#include <map_fragment>' : ACAK_MAP}
-          { vec2 p = wPos.xz; ${pudar ? `if (wn(p * 7.) * .45 + wn(p * 1.9) * .55 < ${pudar.toFixed(2)}) discard;` : ''} float n = wn(p * .13) * .55 + wn(p * .37 + 9.) * .3 + wn(p * 1.3) * .15; gPud = smoothstep(.56, .66, n) * wetK * foto; gDamp = smoothstep(.36, .56, n) * wetK * foto;
-            diffuseColor.rgb *= .8 + .4 * wn(p * .05 + 3.); diffuseColor.rgb *= mix(1., .5, max(gDamp * .8, gPud)); }`)
+          { vec2 p = wPos.xz; ${pudar ? `if (an(p * 7.) * .45 + an(p * 1.9) * .55 < ${pudar.toFixed(2)}) discard;` : ''} float n = an(p * .13) * .55 + an(p * .37 + 9.) * .3 + an(p * 1.3) * .15; gPud = smoothstep(.56, .66, n) * wetK * foto; gDamp = smoothstep(.36, .56, n) * wetK * foto;
+            diffuseColor.rgb *= .8 + .4 * an(p * .05 + 3.); diffuseColor.rgb *= mix(1., .5, max(gDamp * .8, gPud)); }`)
           .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, .42, gDamp); roughnessFactor = mix(roughnessFactor, .06, gPud);')
           .replace('#include <normal_fragment_maps>', (ulang ? '#include <normal_fragment_maps>' : ACAK_N) + '\nnormal = normalize(mix(normal, normalize((viewMatrix * vec4(0., 1., 0., 0.)).xyz), gPud * .95 + gDamp * .02));')
           .replace('#include <opaque_fragment>', `
-          if (mirrorOn > .5) { vec3 V = normalize(cameraPosition - wPos); float c = max(V.y, 0.), F = .03 + .97 * pow(1. - c, 4.2); vec4 q = mirrorM * vec4(wPos.x, 0., wPos.z, 1.); vec2 r = (wn(wPos.xz * 2.6 + wetT) - .5) * vec2(.012, .02);
-            float damp = gDamp * (1. - gPud); vec3 a = textureLod(mirrorMap, q.xy / q.w + r * gPud, gPud > .5 ? .6 : 1.4).rgb, b = textureLod(mirrorMap, q.xy / q.w + (wn(wPos.xz * 9.) - .5) * .03, 3.4).rgb;
+          if (mirrorOn > .5) { vec3 V = normalize(cameraPosition - wPos); float c = max(V.y, 0.), F = .03 + .97 * pow(1. - c, 4.2); vec4 q = mirrorM * vec4(wPos.x, 0., wPos.z, 1.); vec2 r = (an(wPos.xz * 2.6 + wetT) - .5) * vec2(.012, .02);
+            float damp = gDamp * (1. - gPud); vec3 a = textureLod(mirrorMap, q.xy / q.w + r * gPud, gPud > .5 ? .6 : 1.4).rgb, b = textureLod(mirrorMap, q.xy / q.w + (an(wPos.xz * 9.) - .5) * .03, 3.4).rgb;
             outgoingLight = mix(outgoingLight, a, clamp(F * 1.25, 0., .92) * gPud); outgoingLight = mix(outgoingLight, b, F * .55 * damp); }
           #include <opaque_fragment>`);
       };

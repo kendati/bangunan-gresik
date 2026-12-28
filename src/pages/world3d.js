@@ -147,7 +147,7 @@ export default async function world3d(el, c, [slug], qs) {
     // Uap tipis naik dari jalan basah, dan cipratan di belakang kendaraan lain yang melaju.
     if (time > steam) { steam = time + .16; const a = C.look + (Math.random() - .5) * 1.1, l = 9 + Math.random() * 26, x = P.x + sin(a) * l, z = P.z - cos(a) * l, n = net.nearest(x, z, false); if (n && n.d < n.e.w / 2 + .5) fog.puff(x, .15, z, [.14, .22 + Math.random() * .2, .06], 3.6, 1.7 + Math.random() * 1.4, .05); const o = jam.cars[Math.random() * jam.cars.length | 0]; if (o && !o.off && o.v > 4 && hypot(o.x - P.x, o.z - P.z) < 45) for (const g of [-1, 1]) { const ox = sin(o.yaw), oz = -cos(o.yaw), h = o.len * .36, w = o.wid * .4; fog.puff(o.x - ox * h - oz * w * g, .14, o.z - oz * h + ox * w * g, [-ox * o.v * .15, .5, -oz * o.v * .15], .9, .8 + o.v * .04, .13); } }
     // Bayangan dan pantulan digambar bergantian supaya kartu grafis kecil tetap lancar.
-    const odd = tick++ % 2 === 0, both = still || tick < 4; renderer.shadowMap.autoUpdate = false; if (odd || both) { shade(); renderer.shadowMap.needsUpdate = true; }
+    const odd = tick++ % 2 === 0, both = (still && !W.dataset.ukur) || tick < 4; renderer.shadowMap.autoUpdate = false; if (odd || both) { shade(); renderer.shadowMap.needsUpdate = true; }
     if (L_().mir && tahap > 2 && (!odd || both)) mir.draw(renderer, scene, cam, hide); v3.set(foot ? P.x : bx, foot ? .9 : .85, foot ? P.z : bz).project(cam); const h = 1 / Math.tan(cam.fov / 2 * PI / 180) / cam.position.distanceTo(foot ? man.position : bike.position); film.M.out.uniforms.me.value.set(v3.x / 2 + .5, v3.y / 2 + .5, h * .62 / cam.aspect, h * .62); film.M.out.uniforms.boost.value += ((boost ? 1 : 0) - film.M.out.uniforms.boost.value) * min(1, dt * 4); film.render(scene, cam, dt, time);
   }
   let raf = 0, prev = 0, slow = 0, fast = 0; const step = dt => { time += dt; foot ? walk(dt) : ride(dt); bound(); jam.step(dt, foot ? { ...P, ...{ v: P.v } } : P); look(dt); };
@@ -156,7 +156,7 @@ export default async function world3d(el, c, [slug], qs) {
     // Mutu otomatis: turun bila tersendat beberapa detik, lalu berhenti di sana.
     if (auto && raw < 400 && time > 3) { slow += raw > 29 ? raw : -raw * .6; slow = max(0, slow); if (slow > 900) { slow = 0; if (cut < 3) cut++; else if (scale > .8) scale -= .12; else if (lv > 0) { lv--; scale = 1; } else if (scale > .5) scale -= .1; size(); } }
   }
-  W.api = { P, C, net, jam, step, draw, hud, renderer, d, town, LEVEL, get lv() { return lv; }, get scale() { return scale; }, get cut() { return cut; }, set auto(v) { auto = v; }, get auto() { return auto; }, L_, stat: () => ({ ...renderer.info.render, nyelip, bar }) };
+  W.api = { scene, sun, mir, film, cam, P, C, net, jam, step, draw, hud, renderer, d, town, LEVEL, get lv() { return lv; }, get scale() { return scale; }, get cut() { return cut; }, set auto(v) { auto = v; }, get auto() { return auto; }, L_, stat: () => ({ ...renderer.info.render, nyelip, bar }) };
   await say('Mengecat langit'); if (left()) return stop(); look(.1); for (let i = 0; i < 30; i++) jam.step(.05, P); try { draw(.016); } catch (e) { console.error(e); fail('Grafis 3D gagal dijalankan di perangkat ini.'); return stop; }
   load.classList.add('done'); setTimeout(() => load.remove(), 400); canvas.focus({ preventScroll: true }); prev = performance.now(); if (!qs?.get('beku')) raf = requestAnimationFrame(frame); else W.dataset.siap = 1; if (!pref('dunia3d-bantuan') && !qs?.get('beku')) { pref('dunia3d-bantuan', true); help(); }
   function stop() {
