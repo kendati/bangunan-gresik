@@ -154,7 +154,7 @@ export default async function world3d(el, c, [slug], qs) {
   function frame(now) {
     raf = requestAnimationFrame(frame); const raw = now - prev, dt = clamp(raw / 1000, .001, .05); prev = now; if (document.querySelector('dialog[open]')) { snd.engine(0, 0, false); return; } step(dt); hud(); draw(dt);
     // Mutu otomatis: turun bila tersendat beberapa detik, lalu berhenti di sana.
-    if (auto && raw < 400 && time > 3) { slow += raw > 29 ? raw : -raw * .6; slow = max(0, slow); if (slow > 900) { slow = 0; if (cut < 3) cut++; else if (scale > .8) scale -= .12; else if (lv > 0) { lv--; scale = 1; } else if (scale > .5) scale -= .1; size(); } }
+    if (auto && raw < 400 && time > 3) { const batas = cut < 3 ? 19.5 : scale > .8 ? 23 : 29; slow += raw > batas ? raw : -raw * .6; slow = max(0, slow); if (slow > 1200) { slow = 0; if (cut < 3) cut++; else if (scale > .8) scale -= .12; else if (lv > 0) { lv--; scale = 1; } else if (scale > .5) scale -= .1; size(); } }
   }
   W.api = { size, scene, sun, mir, film, cam, P, C, net, jam, step, draw, hud, renderer, d, town, LEVEL, get lv() { return lv; }, get scale() { return scale; }, get cut() { return cut; }, set auto(v) { auto = v; }, get auto() { return auto; }, L_, stat: () => ({ ...renderer.info.render, nyelip, bar }) };
   await say('Mengecat langit'); if (left()) return stop(); look(.1); for (let i = 0; i < 30; i++) jam.step(.05, P); try { draw(.016); } catch (e) { console.error(e); fail('Grafis 3D gagal dijalankan di perangkat ini.'); return stop; }
