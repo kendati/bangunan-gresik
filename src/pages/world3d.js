@@ -51,7 +51,7 @@ export default async function world3d(el, c, [slug], qs) {
   if (!el.contains(W)) { renderer.dispose(); return; }
 
   // ------------------------------------------------------------ mutu gambar
-  const LEVEL = [{ name: 'Ringan', px: .75, msaa: 0, ao: false, blur: false, mir: 0, shadow: 1024, far: 240 }, { name: 'Sedang', px: 1, msaa: 2, ao: false, blur: true, mir: .3, shadow: 1024, far: 320 }, { name: 'Tinggi', px: 1.5, msaa: 4, ao: true, blur: true, mir: .5, shadow: 2048, far: 520 }];
+  const LEVEL = [{ name: 'Ringan', px: .75, msaa: 0, ao: false, blur: false, mir: .22, shadow: 1024, far: 240 }, { name: 'Sedang', px: 1, msaa: 2, ao: false, blur: true, mir: .3, shadow: 1024, far: 320 }, { name: 'Tinggi', px: 1.5, msaa: 4, ao: true, blur: true, mir: .5, shadow: 2048, far: 520 }];
   let auto = !pref('dunia3d-mutu'), lv = qs?.get('mutu') != null ? +qs.get('mutu') : auto ? (coarse ? 1 : 2) : pref('dunia3d-mutu') - 1, scale = 1; if (qs?.get('mutu') != null) auto = false; const lite = coarse || lv < 2;
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = T.PCFShadowMap; renderer.autoClear = false; renderer.info.autoReset = false;
   await say('Menyalakan matahari sore'); if (dead) return;
@@ -129,21 +129,24 @@ export default async function world3d(el, c, [slug], qs) {
   }
 
   // ------------------------------------------------------------ gambar
-  const size = () => { const w = W.clientWidth, h = W.clientHeight, L = LEVEL[lv]; if (!w || !h) return; renderer.setPixelRatio(Math.min(devicePixelRatio, L.px) * scale); renderer.setSize(w, h, false); const s = renderer.getDrawingBufferSize(new T.Vector2()); film.size(s.x, s.y, L.msaa); film.q.ao = L.ao; film.q.blur = L.blur && !calm; mir.U.mirrorOn.value = L.mir ? 1 : 0; if (L.mir) mir.rt.setSize(max(2, s.x * L.mir | 0), max(2, s.y * L.mir | 0)); if (sun.shadow.mapSize.x !== L.shadow) { sun.shadow.mapSize.set(L.shadow, L.shadow); sun.shadow.map?.dispose(); sun.shadow.map = null; } cam.aspect = w / h; cam.updateProjectionMatrix(); fog.m.uniforms.px.value = s.y / 2 / Math.tan(cam.fov / 2 * PI / 180); };
+  const size = () => { const w = W.clientWidth, h = W.clientHeight, L = LEVEL[lv]; if (!w || !h) return; renderer.setPixelRatio(Math.min(devicePixelRatio, L.px) * scale); renderer.setSize(w, h, false); const s = renderer.getDrawingBufferSize(new T.Vector2()); film.size(s.x, s.y, L.msaa); film.q.ao = L.ao; film.q.blur = L.blur && !calm; mir.U.mirrorOn.value = L.mir ? 1 : 0; if (L.mir) mir.rt.setSize(max(2, s.x * L.mir | 0), max(2, s.y * L.mir | 0)); if (sun.shadow.mapSize.x !== L.shadow) { sun.shadow.mapSize.set(L.shadow, L.shadow); sun.shadow.map?.dispose(); sun.shadow.map = null; } renderer.shadowMap.needsUpdate = true; cam.aspect = w / h; cam.updateProjectionMatrix(); fog.m.uniforms.px.value = s.y / 2 / Math.tan(cam.fov / 2 * PI / 180); };
   const ro = new ResizeObserver(size); ro.observe(W); size(); if (!lite) film.main.texture.name = 'utama';
   const texel = SH * 2 / sun.shadow.mapSize.x, L3 = new T.Vector3(), R3 = new T.Vector3(), U3 = new T.Vector3(), v3 = new T.Vector3(); L3.copy(X.SUN); R3.crossVectors(new T.Vector3(0, 1, 0), L3).normalize(); U3.crossVectors(L3, R3);
   function shade() { const fx = sin(C.look), fz = -cos(C.look), x = P.x + fx * SH * .55, z = P.z + fz * SH * .55; v3.set(x, 0, z); const a = v3.dot(R3), e = v3.dot(U3); v3.addScaledVector(R3, Math.round(a / texel) * texel - a).addScaledVector(U3, Math.round(e / texel) * texel - e); sun.target.position.copy(v3); sun.position.copy(v3).addScaledVector(L3, 200); }
   const hide = [town.flat, fog.mesh, ...(mark?.hide || [])];
+  const still = !!qs?.get('beku'); let tick = 0;
   function draw(dt) {
     const fx = sin(C.look), fz = -cos(C.look), [bx, bz, bd] = foot ? [foot0.x, foot0.z, foot0.dir] : [P.x, P.z, P.dir]; bike.position.set(bx, .02, bz); bike.rotation.y = -bd; lean.rotation.set(foot ? 0 : P.pitch, 0, foot ? .16 : -P.lean); if (foot) { man.position.set(P.x, .03, P.z); man.rotation.y = -P.dir; } bike.visible = foot || C.mode !== 1;
-    wind.value = time; mir.U.wetT.value = time * .6; town.cull(P.x, P.z, LEVEL[lv].far); woods.forEach(w => w.update(P.x, P.z, C.look)); street.step(dt, P, C.look); jam.draw(cam.position, fx, fz); fog.step(dt); mark?.step?.(time, P); shade(); renderer.info.reset();
-    if (LEVEL[lv].mir) mir.draw(renderer, scene, cam, hide); v3.set(foot ? P.x : bx, foot ? .9 : .85, foot ? P.z : bz).project(cam); const h = 1 / Math.tan(cam.fov / 2 * PI / 180) / cam.position.distanceTo(foot ? man.position : bike.position); film.M.out.uniforms.me.value.set(v3.x / 2 + .5, v3.y / 2 + .5, h * .62 / cam.aspect, h * .62); film.M.out.uniforms.boost.value += ((boost ? 1 : 0) - film.M.out.uniforms.boost.value) * min(1, dt * 4); film.render(scene, cam, dt, time);
+    wind.value = time; mir.U.wetT.value = time * .6; town.cull(P.x, P.z, LEVEL[lv].far); woods.forEach(w => w.update(P.x, P.z, C.look)); street.step(dt, P, C.look); jam.draw(cam.position, fx, fz); fog.step(dt); mark?.step?.(time, P); renderer.info.reset();
+    // Bayangan dan pantulan digambar bergantian supaya kartu grafis kecil tetap lancar.
+    const odd = tick++ % 2 === 0, both = still || tick < 4; renderer.shadowMap.autoUpdate = false; if (odd || both) { shade(); renderer.shadowMap.needsUpdate = true; }
+    if (LEVEL[lv].mir && (!odd || both)) mir.draw(renderer, scene, cam, hide); v3.set(foot ? P.x : bx, foot ? .9 : .85, foot ? P.z : bz).project(cam); const h = 1 / Math.tan(cam.fov / 2 * PI / 180) / cam.position.distanceTo(foot ? man.position : bike.position); film.M.out.uniforms.me.value.set(v3.x / 2 + .5, v3.y / 2 + .5, h * .62 / cam.aspect, h * .62); film.M.out.uniforms.boost.value += ((boost ? 1 : 0) - film.M.out.uniforms.boost.value) * min(1, dt * 4); film.render(scene, cam, dt, time);
   }
   let raf = 0, prev = 0, slow = 0, fast = 0; const step = dt => { time += dt; foot ? walk(dt) : ride(dt); bound(); jam.step(dt, foot ? { ...P, ...{ v: P.v } } : P); look(dt); };
   function frame(now) {
     raf = requestAnimationFrame(frame); const raw = now - prev, dt = clamp(raw / 1000, .001, .05); prev = now; if (document.querySelector('dialog[open]')) { snd.engine(0, 0, false); return; } step(dt); hud(); draw(dt);
     // Mutu otomatis: turun bila tersendat beberapa detik, lalu berhenti di sana.
-    if (auto && raw < 400) { slow += raw > 27 ? raw : -raw * .6; slow = max(0, slow); if (slow > 1800) { slow = 0; if (scale > .72) scale -= .14; else if (lv > 0) { lv--; scale = 1; } else if (scale > .5) scale -= .1; size(); } }
+    if (auto && raw < 400 && time > 3) { slow += raw > 29 ? raw : -raw * .6; slow = max(0, slow); if (slow > 1800) { slow = 0; if (scale > .72) scale -= .14; else if (lv > 0) { lv--; scale = 1; } else if (scale > .5) scale -= .1; size(); } }
   }
   W.api = { P, C, net, jam, step, draw, hud, renderer, d, town, LEVEL, get lv() { return lv; }, get scale() { return scale; }, stat: () => ({ ...renderer.info.render, nyelip, bar }) };
   await say('Mengecat langit'); if (dead) return; look(.1); for (let i = 0; i < 30; i++) jam.step(.05, P); try { draw(.016); } catch (e) { console.error(e); fail('Grafis 3D gagal dijalankan di perangkat ini.'); return stop; }
