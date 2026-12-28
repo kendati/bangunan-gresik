@@ -1,4 +1,5 @@
 /* global L */
+import { has3d } from '../world3d/list.js';
 import { $, html, render, icon, modal, on, toast } from '../lib/dom.js';
 import { needMap } from '../lib/libs.js';
 import { layers } from '../components/map.js';
@@ -35,7 +36,7 @@ export default async function world(el, c, [slug, sceneSlug]) {
   if (slug && !target) { location.replace(`#/tur/${slug}${sceneSlug ? '/' + sceneSlug : ''}`); return; } // belum ada foto yang bisa dijalani di sini
   document.title = 'Dunia Gresik | JESIKA';
   render(el, html`<div class="world" id="world"><canvas aria-label="Dunia Gresik tiga dimensi"></canvas><div class="w-labels"></div>
-    <header class="t-top"><a class="icon-btn" href="#/" aria-label="Kembali ke peta">${icon('fa-arrow-left')}</a><div class="t-title"><h1 id="wplace">Dunia Gresik</h1><span id="wsub"></span></div><div class="t-act"><button class="icon-btn" data-a="mute" aria-pressed="false" aria-label="Matikan suara">${icon('fa-volume-high')}</button><button class="icon-btn" data-a="view" aria-label="Ganti sudut pandang">${icon('fa-eye')}</button><button class="icon-btn" data-a="help" aria-label="Bantuan">${icon('fa-question')}</button></div></header>
+    <header class="t-top"><a class="icon-btn" href="#/" aria-label="Kembali ke peta">${icon('fa-arrow-left')}</a><div class="t-title"><h1 id="wplace">Dunia Gresik</h1><span id="wsub"></span></div><div class="t-act"><a class="btn d3-real" id="w3d" hidden>${icon('fa-motorcycle')}<span>Dunia 3D</span></a><button class="icon-btn" data-a="mute" aria-pressed="false" aria-label="Matikan suara">${icon('fa-volume-high')}</button><button class="icon-btn" data-a="view" aria-label="Ganti sudut pandang">${icon('fa-eye')}</button><button class="icon-btn" data-a="help" aria-label="Bantuan">${icon('fa-question')}</button></div></header>
     <button class="w-next" data-a="next" hidden><i class="fa-solid fa-location-arrow" aria-hidden="true"></i><span></span></button>
     <div class="w-mini"><div id="wmini"></div><button data-a="map" aria-label="Buka peta besar"></button></div><span class="w-attr">Peta &copy; OpenStreetMap<span id="wkuula" hidden>, foto Kuula</span></span>
     <div class="w-near" id="wnear" role="status"></div>
@@ -229,7 +230,7 @@ export default async function world(el, c, [slug, sceneSlug]) {
     // Di tepi foto, tawarkan area berikutnya yang searah dengan pandangan.
     const ahead = onward = !active.air && active.ratio(P.x, P.z) > .6 && by.find(o => o.p !== at && o.p.rank === 2 && o.d < SEE && Math.abs(wrap(bearing(P.x, P.z, o.p.x, o.p.z)[0] - C.yaw)) < 40)?.p, k = active.scene.id + (ahead ? '>' + ahead.id : '');
     if (k !== near) { near = k; $('#wnear', W).classList.toggle('ahead', !!ahead); render($('#wnear', W), html`<button class="w-min" data-a="fold" aria-expanded="${!folded}" aria-label="${folded ? 'Tampilkan' : 'Kecilkan'} panel foto">${icon(folded ? 'fa-street-view' : 'fa-minus')}</button><p>${ahead ? 'Tepi foto ini. Lanjutkan ke area berikutnya:' : html`<span>Anda ${active.air ? 'terbang' : 'berjalan'} di dalam foto 360° ${active.scene.now ? `lama (${eraName(active.scene)})` : 'asli'}.</span> Buka foto lengkapnya:`}</p><div class="row">${ahead ? html`<button class="btn small primary" data-a="go" data-i="${spots.indexOf(ahead)}">${icon('fa-person-walking')} ${ahead.title}</button>` : [active.scene, ...at.list.filter(s => s !== active.scene)].slice(0, 5).map((s, i) => html`<button class="btn small ${i ? '' : 'primary'}" data-a="open" data-to="${at.b.slug}/${s.slug}">${icon(s.altitude_m > 20 || /udara|atas/.test(s.slug) ? 'fa-helicopter' : 'fa-street-view')} ${s.title}</button>`)}${ahead ? '' : active.scene.times.filter(s => s.id !== active.scene.id).map(s => html`<button class="btn small" data-a="era" data-id="${s.id}">${icon('fa-clock-rotate-left')} ${s.now ? `Lihat ${eraName(s)}` : 'Kembali ke terkini'}</button>`)}</div>`); }
-    $('#wplace', W).textContent = active.scene.title; $('#wkuula', W).hidden = !active.kuula;
+    $('#wplace', W).textContent = active.scene.title; $('#wkuula', W).hidden = !active.kuula; { const t = $('#w3d', W), h = '#/dunia3d/' + at.b.slug; t.hidden = !has3d(at.b); if (t.getAttribute('href') !== h) t.href = h; }
     $('#wsub', W).textContent = `${at.b.name} · ${spots.filter(p => found.has(p.id)).length} dari ${spots.length} titik ditemukan${fly ? ` · ketinggian ${Math.round(P.y)} m` : ''}${ride === 'jet' ? ` · sasaran kena ${war.hits}` : ''}`;
     goal = (by.find(o => o.p.walk && !found.has(o.p.id)) || by.find(o => !found.has(o.p.id)))?.p; const g = $('.w-next', W); g.hidden = !goal;
     if (goal) { const [dir, d] = bearing(P.x, P.z, goal.x, goal.z); $('span', g).textContent = `${goal.title}, ${meters(d)}`; g.firstElementChild.style.transform = `rotate(${dir - C.yaw - 45}deg)`; }

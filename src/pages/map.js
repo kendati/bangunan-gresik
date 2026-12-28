@@ -1,6 +1,8 @@
-import { $, html, render, icon, norm, on, modal, toast } from '../lib/dom.js';
+import { $, html, render, icon, norm, on, modal, toast, url } from '../lib/dom.js';
 import { pref } from '../lib/store.js';
 import { photos, walkable, enterable } from '../world/spots.js';
+import { shot3d } from '../world3d/list.js';
+import { pick3d } from './world3d.js';
 import { buildingMap } from '../components/map.js';
 
 /** Daftar titik yang bisa langsung dijalani, dikelompokkan menurut lokasinya. */
@@ -12,14 +14,20 @@ async function walkList(c) {
     ${places.map(([b, l]) => html`<h3>${b.name}</h3><ul>${l.map(s => html`<li><a href="#/dunia/${b.slug}/${s.slug}">${icon(walkable(s, foto) ? 'fa-person-walking' : 'fa-feather')}<span>${s.title}</span><small>${walkable(s, foto) ? 'Jalan' : 'Terbang'}</small></a></li>`)}</ul>`)}`, { cls: 'walk-list' });
 }
 
+/** Pilihan dunia: foto 360 asli atau versi 3D. */
+function pickWorld(c) {
+  const m = modal(html`<h2>Pilih dunia</h2><div class="world-pick"><button data-w="real"><img src="${url('assets/dunia3d/pratinjau/real.webp')}" width="480" height="300" alt=""><strong>Dunia Real</strong><span>Berjalan dan terbang di dalam foto 360° asli Gresik.</span></button><button data-w="3d"><img src="${url(shot3d('alun-alun-menganti'))}" width="480" height="300" alt=""><strong>Dunia 3D</strong><span>Naik motor sore hari di jalan sekitar tiap destinasi.</span></button></div>`, { cls: 'walk-list' });
+  on(m, 'click', '[data-w]', (e, t) => { m.close(); t.dataset.w === '3d' ? pick3d(c) : walkList(c); });
+}
+
 export default async function mapPage(el, c, _, qs) {
   const cats = c.categories.filter(k => k.kind === 'building' && c.buildings.some(b => b.category_id === k.id));
   let q = '', cat = '';
   render(el, html`<div class="map-page"><aside><h1>Jelajah Gresik Asyik</h1><p>Tekan penanda di peta, lalu buka panorama 360° tempat itu.</p><button class="btn primary world-link" id="walk">${icon('fa-person-walking')} Jalan di dunia Gresik</button><label class="search"><span class="sr">Cari lokasi</span>${icon('fa-magnifying-glass')}<input type="search" id="q" placeholder="Cari lokasi"></label>
     <label class="field">Kategori<select id="cat"><option value="">Semua kategori</option>${cats.map(k => html`<option value="${k.id}">${k.name}</option>`)}</select></label><button class="btn" id="loc">${icon('fa-location-crosshairs')} Lokasi saya</button><ul id="places" class="places"></ul></aside><div id="map" class="map"></div></div>`);
   document.title = 'JESIKA (Jelajah Gresik Asyik): peta panorama 360° Kabupaten Gresik';
-  $('#walk', el).onclick = () => walkList(c);
-  if (qs.get('jalan')) { history.replaceState(null, '', '#/'); walkList(c); }
+  $('#walk', el).onclick = () => pickWorld(c);
+  if (qs.get('jalan')) { history.replaceState(null, '', '#/'); pickWorld(c); }
   const map = await buildingMap($('#map', el), c.buildings);
   map.map.scrollWheelZoom.enable();
   const list = fit => {

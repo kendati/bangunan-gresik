@@ -17,12 +17,23 @@ Diperiksa 23 Desember 2026. "Emulator" berarti `node tools/serve.mjs --lokal`: d
 | Salinan statis saat database tidak terjangkau | Browser, dengan koneksi Supabase diblokir |
 | Lebar 375 px tanpa geser ke samping, publik dan dashboard | Emulator |
 
+## Dunia 3D (`#/dunia3d/<lokasi>`)
+
+Pilihan kedua di samping Dunia Real: naik motor sore hari di jalan sekitar tiap destinasi, bergaya gim (nyelip, bar tenaga, jalan basah). Dunia Real tidak berubah dan tidak memakai bangunan buatan.
+
+- **Asli.** Letak dan bentuk denah jalan, bangunan, air, taman, nama jalan, dan nama usaha dalam radius 620 m diambil dari Overture Maps rilis 2026-12-16.0 (OpenStreetMap, Google, Microsoft; lisensi ODbL, atribusi tampil di layar). Tekstur aspal, paving, tanah, dan rumput dipotong dari foto 360 di `assets/panoramas`.
+- **Dibentuk dari foto.** Bangunan khas 12 destinasi ada di `src/world3d/landmarks.js`, ukurannya dikira dari foto udara dan foto 360.
+- **Perkiraan.** Muka rumah, jumlah lantai yang tidak tercatat, pohon, papan iklan, tiang, dan lalu lintas. Tanahnya datar, jadi bukit Giri tidak menanjak.
+- **Data.** `assets/dunia3d/<slug>.json` dibuat oleh `tools/bake_dunia3d.py` (bagian `UBAH` memuat koreksi per lokasi). Lokasi baru: jalankan alat itu, tambah slug di `src/world3d/list.js`, buat gambar kecil di `assets/dunia3d/pratinjau`, dan bila perlu tambah bangunannya di `landmarks.js`.
+- **Mesin.** `vendor/three3d.min.js` adalah three.js 0.188.0 yang hanya memuat bagian yang dipakai. `gfx.js` langit, pantulan, dan warna akhir; `city.js` jalan dan rumah; `traffic.js` lalu lintas; `model.js` kendaraan dan orang; `props.js` tiang, warung, asap.
+- **Mutu.** Ringan, Sedang, Tinggi. Bawaannya otomatis dan turun sendiri bila tersendat. Untuk pemeriksaan: `?mutu=0..2`, `?beku=1`, `?di=x,z,derajat`.
+
 ## Dunia yang bisa dijalani (`#/dunia`)
 
-Di peta, kartu tiap lokasi memuat "Masuk ke dunia" dan daftar foto lokasi itu yang bisa dimasuki; lokasi tanpa foto seperti itu tidak menampilkannya.
+Di peta, kartu tiap lokasi memuat dua pilihan, "Dunia Real" (foto 360) dan "Dunia 3D", serta daftar foto lokasi itu yang bisa dimasuki; lokasi tanpa foto seperti itu tidak menampilkannya.
 
 - **Ruang foto.** Foto 360° setinggi pejalan dijadikan lantai dan dinding di koordinat aslinya. `assets/dunia/foto.json` berisi garis batas tanah dan bangunan tiap foto dalam `[yaw, pitch]`, dikunci dengan `panorama_url`. Foto baru tanpa garis langsung bisa dimasuki: foto rendah dijalani dalam lingkaran datar, foto di atas 12 m diterbangi. Menambah garisnya di sini memperluas area jalan.
-- **Pintu masuk.** Tidak ada menu Dunia. Pengunjung masuk dari tombol "Jalan di dunia Gresik" di halaman Peta yang membuka daftar titik, atau dari kartu lokasi di peta. `#/dunia` lama dialihkan ke daftar itu, `#/dunia/<lokasi>/<titik>` langsung masuk, dan `#/dunia/lanjut` kembali ke posisi terakhir.
+- **Pintu masuk.** Tidak ada menu Dunia. Pengunjung masuk dari tombol "Jalan di dunia Gresik" di halaman Peta yang membuka pilihan Dunia Real atau Dunia 3D, atau dari kartu lokasi di peta. `#/dunia` lama dialihkan ke daftar itu, `#/dunia/<lokasi>/<titik>` langsung masuk, dan `#/dunia/lanjut` kembali ke posisi terakhir.
 - **Jangkauan.** Dinding foto tetap di tempat aslinya; didorong lebih jauh, orang dan benda di foto jadi rebah di tanah. Mendorong ke tepi foto sekitar 0,7 detik melanjutkan ke area jalan berikutnya yang searah. Foto udara bisa dijelajahi sampai 2 kali tinggi kameranya.
 - **Terbang.** Foto udara menjadi area terbang; naik atau turun melewati batasnya menyambung ke foto lain di bangunan yang sama. Foto di daftar `HOVER` (`src/world/spots.js`) hanya bisa dijelajahi sambil melayang.
 - **Jangkauan.** Pengunjung bisa berjalan atau terbang sampai 4 kali jarak dinding foto, minimal 60 m (`roam` di `geo.js`). Setelah setengah jalan foto ikut bergeser dan mendekat makin pelan, jadi dindingnya tidak pernah tertembus. Dari luar fotonya tidak ada gambar baru; itu butuh foto tambahan.
