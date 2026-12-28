@@ -13,11 +13,24 @@ export function bumps(src, k = 2, step = 1) {
 const pic = async n => { const i = new Image(); i.crossOrigin = 'anonymous'; i.src = new URL(`../../assets/dunia3d/tekstur/${n}.webp`, import.meta.url).href; await i.decode(); return i; };
 /** Tekstur permukaan yang dipotong dari foto 360 Gresik. */
 export async function ground() {
-  const names = ['aspal', 'paving', 'tanah', 'rumput'], imgs = await Promise.all(names.map(pic)), o = {};
+  const names = ['aspal', 'paving', 'tanah', 'rumput'], [tembok, langit, ...imgs] = await Promise.all(['tembok', 'langit', ...names].map(pic)), o = {};
   names.forEach((n, i) => { o[n] = { map: texture(imgs[i], { srgb: true, repeat: true, aniso: 16 }), normalMap: texture(bumps(imgs[i], n === 'aspal' ? 2.4 : 3), { repeat: true, aniso: 16 }) }; });
-  return o;
+  o.tembok = texture(tembok, { srgb: true, repeat: true }); o.langit = texture(langit); o.langit.wrapS = T.RepeatWrapping; o.langit.flipY = false; o.langit.generateMipmaps = false; o.langit.minFilter = T.LinearFilter; o.foto = imgs[0]; return o;
 }
-const FONT = '"Plus Jakarta Sans", Arial, sans-serif';
+/** Tambalan, retakan, sambungan beton, dan tutup got: 8 petak dari foto aspal yang sama. */
+export function scars(foto) {
+  const S = 256, r = random(31), [C, c] = canvas(S * 4, S * 2), [H, h] = canvas(S * 4, S * 2, '#808080'); c.clearRect(0, 0, S * 4, S * 2);
+  const cell = (i, f) => { const X = i % 4 * S, Y = (i >> 2) * S; for (const x of [c, h]) { x.save(); x.beginPath(); x.rect(X, Y, S, S); x.clip(); x.translate(X, Y); } f(); c.restore(); h.restore(); };
+  const path = (p, close) => { for (const x of [c, h]) { x.beginPath(); p.forEach(([a, b], i) => x[i ? 'lineTo' : 'moveTo'](a, b)); close && x.closePath(); } };
+  const crack = (x, y, a, l, w) => { const p = [[x, y]]; for (let i = 0; i < l; i++) { a += (r() - .5) * 1.1; x += cos(a) * 7; y += sin(a) * 7; p.push([x, y]); if (w > 1.6 && r() < .13) crack(x, y, a + (r() < .5 ? 1 : -1) * (.6 + r() * .6), l * .35, w * .6); } path(p); c.lineWidth = w; c.strokeStyle = 'rgba(14,13,13,.86)'; c.stroke(); c.lineWidth = w * 3; c.strokeStyle = 'rgba(14,13,13,.16)'; c.stroke(); h.lineWidth = w * 1.5; h.strokeStyle = '#202020'; h.stroke(); };
+  const patch = (m, k, n) => { const p = []; for (let i = 0; i < 4; i++) for (let j = 0; j < n; j++) { const t = j / n, q = [[m, m], [S - m, m], [S - m, S - m], [m, S - m]], A = q[i], B = q[(i + 1) % 4]; p.push([A[0] + (B[0] - A[0]) * t + (r() - .5) * 5, A[1] + (B[1] - A[1]) * t + (r() - .5) * 5]); } path(p, true); c.save(); c.clip(); c.drawImage(foto, r() * 200, r() * 200, 300, 300, 0, 0, S, S); c.fillStyle = `rgba(16,16,19,${k})`; c.fillRect(0, 0, S, S); c.restore(); path(p, true); c.lineWidth = 7; c.strokeStyle = 'rgba(12,12,13,.72)'; c.stroke(); h.fillStyle = '#a4a4a4'; h.fill(); h.lineWidth = 6; h.strokeStyle = '#3c3c3c'; h.stroke(); };
+  cell(0, () => patch(16, .3, 5)); cell(1, () => { patch(22, .12, 7); crack(90, 30, 1.2, 26, 1.6); }); cell(2, () => { patch(12, .45, 3); });
+  cell(3, () => { crack(128, 6, 1.57, 34, 2.4); }); cell(4, () => { for (let i = 0; i < 15; i++) crack(40 + r() * 176, 40 + r() * 176, r() * 6.3, 11, 1.7); }); cell(5, () => { crack(8, 128, 0, 34, 2.2); });
+  cell(6, () => { for (const x of [c, h]) { x.fillStyle = x === c ? 'rgba(18,17,16,.85)' : '#262626'; x.fillRect(0, 122, S, 12); } c.fillStyle = 'rgba(200,190,175,.16)'; c.fillRect(0, 112, S, 10); c.fillRect(0, 134, S, 10); });
+  cell(7, () => { for (const x of [c, h]) { x.fillStyle = x === c ? '#1e1d1d' : '#404040'; x.beginPath(); x.arc(128, 128, 112, 0, 7); x.fill(); x.fillStyle = x === c ? '#4a4643' : '#a0a0a0'; x.beginPath(); x.arc(128, 128, 98, 0, 7); x.fill(); x.fillStyle = x === c ? '#2c2a29' : '#606060'; for (let i = -4; i <= 4; i++) for (let j = -4; j <= 4; j++) if (Math.hypot(i, j) < 4.4) x.fillRect(128 + i * 20 - 6, 128 + j * 20 - 3, 12, 6); } });
+  return { map: texture(C, { srgb: true, aniso: 16 }), normalMap: texture(bumps(H, 2.2), { aniso: 16 }) };
+}
+const { cos, sin } = Math, FONT = '"Plus Jakarta Sans", Arial, sans-serif';
 /** Tulisan yang diciutkan supaya muat. */
 export function write(x, text, cx, cy, w, h, color, weight = 800, font = FONT) { x.fillStyle = color; x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = `${weight} ${h}px ${font}`; const m = x.measureText(text).width, k = Math.min(1, w / m); x.save(); x.translate(cx, cy); x.scale(k, Math.max(k, Math.min(1, k * 1.25))); x.fillText(text, 0, 0); x.restore(); }
 

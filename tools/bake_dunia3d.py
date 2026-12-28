@@ -2,7 +2,7 @@
 Pakai: python tools/bake_dunia3d.py <raw.pkl>
 raw.pkl dibuat dengan mode --ambil: unduhan segmen jalan, bangunan, lahan, dan tempat di sekitar tiap lokasi.
 Butuh: pyarrow shapely numpy pillow. Satuan keluaran desimeter, x ke timur, z ke selatan, titik nol di koordinat lokasi."""
-import sys, os, json, math, pickle, random
+import re, sys, os, json, math, pickle, random
 from collections import defaultdict
 import numpy as np, shapely
 from shapely.geometry import LineString, Point, Polygon, MultiPolygon, box
@@ -33,6 +33,9 @@ KELAS = {'trunk': (13, 7.8, 1), 'primary': (12, 7.6, 1), 'secondary': (9.5, 7.2,
 URUT = list(KELAS)
 # Bagian yang dibentuk khusus di src/world3d/landmarks.js, dijiplak dari foto udara tiap lokasi (meter, sama dengan sumbu keluaran).
 # kosong: bangunan dan pohon di dalamnya dihapus. tutup: jalan lama di dalamnya dihapus. jalan: jalan baru. taman, plaza: permukaan tambahan. lantai: jumlah lantai bangunan terdekat.
+# Merek asli diganti sebutan umum; nama tempat umum dan usaha setempat tetap.
+MEREK = [('(?i)indomaret|alfa(mart|midi)', 'Minimarket'), ('(?i)toyota|honda|suzuki|yamaha|vespa|daihatsu|volks', 'Bengkel Otomotif'), ('(?i)\\bbank\\b|bri\\b|bni|btpn|finance|prudential', 'Kantor Bank'), ('(?i)indosat|telkom|tiki\\b|mr\\. montir|rockkids|erha|natasha|rocket chicken|hisana|bhs|pesonna', 'Toko'), ('(?i)vape|tembakau', 'Toko Kelontong')]
+def umum(n): return next((g for p, g in MEREK if re.search(p, n)), n)
 UBAH = {
     'alun-alun-menganti': dict(kosong=[[(-46, 3), (18, -20), (28, -20), (37, 9), (0, 9), (-46, 8)]]),
     'sekolah-rakyat': dict(kosong=[[(-202, -42), (-120, -36), (-4, 4), (34, 60), (14, 190), (-4, 238), (-80, 214), (-98, 178), (-246, 142), (-222, 60)]], tutup=1,
@@ -205,7 +208,7 @@ def lokasi(slug, o):
         if park.intersects(q) or rnd.random() < .3: plant(x, z, rnd.uniform(4, 9), 0 if rnd.random() < .8 else 1)
     out = dict(r=R, nama=names, kelas=URUT, simpul=[v for i in range(len(nodes)) for v in map(dm, pos[i])],
                jalan=[[URUT.index(e['k']), int(e['one']), dm(wide(e)), e['n'], e['a'], e['b'], flat(e['l'].simplify(.08).coords)] for e in edges],
-               aspal=rings(main), gang=rings(small), trotoar=rings(walk.simplify(.12)), median=rings(gap), plaza=rings(plaza), **{k: rings(v) for k, v in lu.items()}, marka=marks, kanstin=kerb, bangunan=blds, usaha=pl, pohon=trees)
+               aspal=rings(main), gang=rings(small), trotoar=rings(walk.simplify(.12)), median=rings(gap), plaza=rings(plaza), **{k: rings(v) for k, v in lu.items()}, marka=marks, kanstin=kerb, bangunan=blds, usaha=[[i, umum(n)] for i, n in pl], pohon=trees)
     f = f'{ROOT}/assets/dunia3d/{slug}.json'; json.dump(out, open(f, 'w'), separators=(',', ':'), ensure_ascii=False)
     print(slug, os.path.getsize(f) // 1024, 'KB', len(edges), 'jalan', len(blds), 'bangunan', sum(bool(b[5]) for b in blds), 'berwarna', len(pl), 'usaha', len(trees), 'pohon', flush=True)
 
