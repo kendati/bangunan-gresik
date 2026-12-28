@@ -88,7 +88,7 @@ export function mirror() {
   return {
     U, rt,
     draw(renderer, scene, eye, hide) {
-      cam.fov = eye.fov; cam.aspect = eye.aspect; cam.near = eye.near; cam.far = 200; cam.updateProjectionMatrix();
+      cam.fov = eye.fov; cam.aspect = eye.aspect; cam.near = eye.near; cam.far = 150; cam.updateProjectionMatrix();
       cam.position.copy(eye.position); cam.position.y *= -1; eye.getWorldDirection(v); q.copy(eye.position).add(v); q.y *= -1; cam.up.set(0, 1, 0).applyQuaternion(eye.quaternion); cam.up.y *= -1; cam.lookAt(q); cam.updateMatrixWorld();
       m.set(.5, 0, 0, .5, 0, .5, 0, .5, 0, 0, .5, .5, 0, 0, 0, 1).multiply(cam.projectionMatrix).multiply(cam.matrixWorldInverse);
       const was = hide.map(o => o.visible); hide.forEach(o => { o.visible = false; }); const auto = renderer.shadowMap.autoUpdate; renderer.shadowMap.autoUpdate = false;
