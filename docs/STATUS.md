@@ -19,7 +19,7 @@ Diperiksa 23 Desember 2026. "Emulator" berarti `node tools/serve.mjs --lokal`: d
 
 ## Dunia 3D (`#/dunia3d/<lokasi>`)
 
-Pilihan kedua di samping Dunia Real: naik motor sore hari di jalan sekitar tiap destinasi, bergaya gim (nyelip, bar tenaga, jalan basah). Dunia Real tidak berubah dan tidak memakai bangunan buatan.
+Pilihan pertama (atas permintaan pengguna) di samping Dunia Real: naik motor sore hari di jalan sekitar tiap destinasi, bergaya gim (nyelip, bar tenaga, jalan basah). Dunia Real tidak berubah dan tidak memakai bangunan buatan.
 
 - **Asli.** Letak dan bentuk denah jalan, bangunan, air, taman, nama jalan, dan nama usaha dalam radius 620 m diambil dari Overture Maps rilis 2026-12-16.0 (OpenStreetMap, Google, Microsoft; lisensi ODbL, atribusi tampil di layar). Tekstur aspal, paving, tanah, dan rumput dipotong dari foto 360 di `assets/panoramas`.
 - **Dibentuk dari foto.** Bangunan khas 12 destinasi ada di `src/world3d/landmarks.js`, ukurannya dikira dari foto udara dan foto 360.
@@ -27,7 +27,10 @@ Pilihan kedua di samping Dunia Real: naik motor sore hari di jalan sekitar tiap 
 - **Data.** `assets/dunia3d/<slug>.json` dibuat oleh `tools/bake_dunia3d.py` (bagian `UBAH` memuat koreksi per lokasi). Lokasi baru: jalankan alat itu, tambah slug di `src/world3d/list.js`, buat gambar kecil di `assets/dunia3d/pratinjau`, dan bila perlu tambah bangunannya di `landmarks.js`.
 - **Mesin.** `vendor/three3d.min.js` adalah three.js 0.188.0 yang hanya memuat bagian yang dipakai. `gfx.js` langit, pantulan, dan warna akhir; `city.js` jalan dan rumah; `traffic.js` lalu lintas; `model.js` kendaraan dan orang; `props.js` tiang, warung, asap.
 - **Pindah dunia.** Bilah atas kedua dunia memuat sakelar 3D dan Real untuk destinasi yang sama (`worldSwitch` di `src/world3d/list.js`).
-- **Mutu.** Ringan, Sedang, Tinggi. Bawaannya otomatis dan turun sendiri bila tersendat. Untuk pemeriksaan: `?mutu=0..2`, `?beku=1`, `?di=x,z,derajat`.
+- **Mutu.** Rendah, Sedang, Tinggi. Bawaannya otomatis: kartu grafis terpadu dan HP mulai dari Sedang. Bila tidak mencapai 60 FPS, yang diturunkan berurutan adalah pantulan, motion blur, bayangan, ketajaman gambar, lalu tingkat mutunya. Untuk pemeriksaan: `?mutu=0..2`, `?tahap=0..4` (efek grafis dinyalakan bertahap), `?beku=1`, `?di=x,z,derajat`.
+- **Grafis, 4 tahap.** (1) Permukaan: foto aspal, paving, tanah, dan tembok dari foto 360 sendiri, dengan normal map, noda basah, dan AO; pola tidak berulang karena dua petak digeser acak (`acak` di `gfx.js`). (2) Cahaya: langit HDRI "venice" dari Poly Haven (CC0, lewat paket `@pmndrs/assets`, diolah `tools/bake_langit3d.py`) diputar agar matahari cocok dengan bayangan, bayangan melembut menurut jarak, daun tembus cahaya. (3) Jalan basah: pantulan, asap, uap, cipratan, bloom khusus lampu. (4) Rasa film: motion blur dengan pemain tetap tajam, warna sejuk di gelap dan hangat di terang.
+- **Pantulan.** Memakai cermin datar (dunia digambar sekali lagi dari bawah jalan), bukan screen space reflection, supaya benda di luar layar ikut memantul dan tidak ada tepi yang hilang.
+- **Merek.** Nama usaha bermerek diganti nama umum oleh `umum()` di `tools/bake_dunia3d.py`; tidak ada logo merek asli.
 
 ## Dunia yang bisa dijalani (`#/dunia`)
 
