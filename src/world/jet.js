@@ -3,10 +3,10 @@ const LEN = 15.6, WIDE = 11, TALL = 5.5, S2 = { side: T.DoubleSide }, M = (c, o)
 
 // ------------------------------------------------------------ cahaya
 /** Cahaya dan pantulan diambil dari foto 360 yang sedang diterbangi, supaya pesawat menyatu dengan tempatnya. */
-const sky = { env: { value: null }, rot: { value: 0 }, sun: { value: new T.Vector3(.5, .8, .3) }, power: { value: 1 }, top: { value: null }, sideMap: { value: null }, heat: { value: 0 } };
+export const sky = { env: { value: null }, rot: { value: 0 }, sun: { value: new T.Vector3(.5, .8, .3) }, power: { value: 1 }, top: { value: null }, sideMap: { value: null }, heat: { value: 0 } };
 function canvas(w, h) { const c = document.createElement('canvas'); c.width = w; c.height = h; return [c, c.getContext('2d', { willReadFrequently: w < 100 })]; }
 const paint = c => { const t = new T.Texture(c); t.wrapS = T.RepeatWrapping; t.anisotropy = 8; t.needsUpdate = true; return t; };
-function light(img, heading = 0) {
+export function light(img, heading = 0) {
   const [c, x] = canvas(512, 256);
   if (img) x.drawImage(img, 0, 0, 512, 256); else { const g = x.createLinearGradient(0, 0, 0, 256); [[0, '#7fa6cf'], [.42, '#c9d8e4'], [.5, '#dfe4e4'], [.52, '#8d9284'], [1, '#5d6353']].forEach(s => g.addColorStop(...s)); x.fillStyle = g; x.fillRect(0, 0, 512, 256); }
   sky.env.value?.dispose(); sky.env.value = paint(c); sky.rot.value = heading * Math.PI / 180; sky.sun.value.set(.5, .8, .3).normalize(); sky.power.value = 1;

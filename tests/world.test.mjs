@@ -44,3 +44,10 @@ test('pandangan Kuula mengikuti posisi pengunjung', () => {
   assert.ok(seen([0, 0, -10], 0, 0, 20, 3).scale > 1.9, 'maju sepuluh meter ke utara membuat depan membesar'); assert.ok(seen([0, 0, -10], 180, 0, 20, 3).scale < .7);
   assert.ok(seen([10, 0, 0], 0, 0, 20, 3).yaw > 25, 'bergeser ke timur menggeser yang tampak di utara'); const f = seen([0, 0, 0], 0, -45, 20, 3); near(f.pitch, -45); near(f.scale, 1);
 });
+test('model tokoh: ringan, bertulang, punya gerak yang dipakai, dan membawa lisensinya', () => {
+  const glb = f => { const b = fs.readFileSync(new URL(`../assets/dunia/orang/${f}`, import.meta.url)); assert.equal(b.readUInt32LE(8), b.length); return [JSON.parse(b.subarray(20, 20 + b.readUInt32LE(12))), b.length]; };
+  const [man, a] = glb('petugas.glb'), [move, b] = glb('gerak.glb'), code = fs.readFileSync(new URL('../src/world/avatar.js', import.meta.url), 'utf8'), names = man.nodes.map(n => n.name);
+  assert.ok(a + b < 1e6, 'model lebih dari 1 MB'); assert.deepEqual(move.animations.map(x => x.name).sort(), ['idle_breathe', 'walk']);
+  for (const [, n] of code.matchAll(/\b((?:[LR]_)?(?:Thigh|Calf|Foot|Toe0|UpperArm|Forearm|Hand|Clavicle|Finger1|Pelvis|Spine\d?|Neck|Head)): \[/g)) assert.ok(names.includes('Bip01 ' + n.replace('_', ' ')), n);
+  assert.match(fs.readFileSync(new URL('../assets/dunia/orang/LICENSE-ROCKETBOX.md', import.meta.url), 'utf8'), /MIT License[\s\S]*Microsoft/);
+});
