@@ -10,7 +10,7 @@ export function bumps(src, k = 2, step = 1) {
   for (let y = 0; y < h; y++) for (let i = 0; i < w; i++) { const p = y * w + i, dx = (a[y * w + (i + w - 1) % w] - a[y * w + (i + 1) % w]) * k, dy = (a[((y + 1) % h) * w + i] - a[((y + h - 1) % h) * w + i]) * k, l = 1 / Math.hypot(dx, dy, 1), q = p * 4; o[q] = (dx * l + 1) * 127.5; o[q + 1] = (dy * l + 1) * 127.5; o[q + 2] = (l + 1) * 127.5; o[q + 3] = 255; }
   x.putImageData(d, 0, 0); return c;
 }
-const pic = async n => { const i = new Image(); i.src = new URL(`../../assets/dunia3d/tekstur/${n}.webp`, import.meta.url).href; await i.decode(); return i; };
+const pic = async n => { const i = new Image(); i.crossOrigin = 'anonymous'; i.src = new URL(`../../assets/dunia3d/tekstur/${n}.webp`, import.meta.url).href; await i.decode(); return i; };
 /** Tekstur permukaan yang dipotong dari foto 360 Gresik. */
 export async function ground() {
   const names = ['aspal', 'paving', 'tanah', 'rumput'], imgs = await Promise.all(names.map(pic)), o = {};
