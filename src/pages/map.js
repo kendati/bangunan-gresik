@@ -16,7 +16,7 @@ async function walkList(c) {
 
 /** Pilihan dunia: foto 360 asli atau versi 3D. */
 function pickWorld(c) {
-  const m = modal(html`<h2>Pilih dunia</h2><div class="world-pick"><button data-w="real"><img src="${url('assets/dunia3d/pratinjau/real.webp')}" width="480" height="300" alt=""><strong>Dunia Real</strong><span>Berjalan dan terbang di dalam foto 360° asli Gresik.</span></button><button data-w="3d"><img src="${url(shot3d('alun-alun-menganti'))}" width="480" height="300" alt=""><strong>Dunia 3D</strong><span>Naik motor sore hari di jalan sekitar tiap destinasi.</span></button></div>`, { cls: 'walk-list' });
+  const m = modal(html`<h2>Pilih dunia</h2><div class="world-pick"><button data-w="3d"><img src="${url(shot3d('alun-alun-menganti'))}" width="480" height="300" alt=""><strong>Dunia 3D</strong><span>Naik motor sore hari di jalan sekitar tiap destinasi.</span></button><button data-w="real"><img src="${url('assets/dunia3d/pratinjau/real.webp')}" width="480" height="300" alt=""><strong>Dunia Real</strong><span>Berjalan dan terbang di dalam foto 360° asli Gresik.</span></button></div>`, { cls: 'walk-list' });
   on(m, 'click', '[data-w]', (e, t) => { m.close(); t.dataset.w === '3d' ? pick3d(c) : walkList(c); });
 }
 

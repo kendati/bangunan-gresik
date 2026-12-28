@@ -18,7 +18,7 @@ export async function buildingMap(el, buildings) {
   const enter = b => {
     const list = enterable(b, foto), d3 = has3d(b); if (!list.length && !d3) return '';
     const go = s => `#/dunia/${b.slug}/${s.slug}`, ic = s => icon(walkable(s, foto) ? 'fa-person-walking' : 'fa-feather');
-    return html`<div class="worlds">${list.length ? html`<a class="btn enter-world small" href="${go(list[0])}">${ic(list[0])} Dunia Real</a>` : ''}${d3 ? html`<a class="btn enter-3d small" href="#/dunia3d/${b.slug}">${icon('fa-motorcycle')} Dunia 3D</a>` : ''}</div>${list.length > 1 ? html`<p>Dunia Real dari foto lain:</p><ul>${list.map(s => html`<li><a href="${go(s)}">${ic(s)} ${s.title}</a></li>`)}</ul>` : ''}`;
+    return html`<div class="worlds">${d3 ? html`<a class="btn enter-3d small" href="#/dunia3d/${b.slug}">${icon('fa-motorcycle')} Dunia 3D</a>` : ''}${list.length ? html`<a class="btn enter-world small" href="${go(list[0])}">${ic(list[0])} Dunia Real</a>` : ''}</div>${list.length > 1 ? html`<p>Dunia Real dari foto lain:</p><ul>${list.map(s => html`<li><a href="${go(s)}">${ic(s)} ${s.title}</a></li>`)}</ul>` : ''}`;
   };
   sat.addTo(map);
   L.control.layers({ Peta: osm, Satelit: sat }, null, { collapsed: false }).addTo(map);

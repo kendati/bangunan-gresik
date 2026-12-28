@@ -1,7 +1,7 @@
 import { $, html, render, icon, modal, on, toast, url } from '../lib/dom.js';
 import { pref } from '../lib/store.js';
 import { photos, enterable } from '../world/spots.js';
-import { has3d, shot3d } from '../world3d/list.js';
+import { has3d, shot3d, worldSwitch } from '../world3d/list.js';
 
 const { hypot, sin, cos, min, max, abs, PI, floor } = Math, wrap = a => ((a + PI) % (2 * PI) + 2 * PI) % (2 * PI) - PI, clamp = (v, a, b) => min(b, max(a, v));
 const WALK = 1.7, RUN = 5.2, TOP = 25; // meter per detik; 25 m/detik = 90 km/jam
@@ -35,34 +35,35 @@ export default async function world3d(el, c, [slug], qs) {
   const b = c.buildings.find(q => q.slug === slug); if (!b) { location.replace('#/?jalan=1'); return; }
   document.title = `${b.name} 3D | JESIKA`; const foto = await photos(), shots = enterable(b, foto);
   render(el, html`<div class="world d3" id="d3"><canvas aria-label="${b.name} dalam tiga dimensi" tabindex="0"></canvas>
-    <header class="t-top"><a class="icon-btn" href="#/" aria-label="Kembali ke peta">${icon('fa-arrow-left')}</a><div class="t-title"><h1>${b.name}</h1><span id="d3road">Dunia 3D</span></div><div class="t-act">${shots.length ? html`<a class="btn d3-real" href="#/dunia/${b.slug}/${shots[0].slug}">${icon('fa-street-view')}<span>Dunia Real</span></a>` : ''}<button class="icon-btn" data-a="mute" aria-label="Matikan suara">${icon('fa-volume-high')}</button><button class="icon-btn" data-a="more" aria-label="Pengaturan">${icon('fa-gear')}</button><button class="icon-btn" data-a="help" aria-label="Bantuan">${icon('fa-question')}</button></div></header>
+    <header class="t-top"><a class="icon-btn" href="#/" aria-label="Kembali ke peta">${icon('fa-arrow-left')}</a><div class="t-title"><h1>${b.name}</h1><span id="d3road">Dunia 3D</span></div><div class="t-act">${shots.length ? worldSwitch('3d', `#/dunia3d/${b.slug}`, `#/dunia/${b.slug}/${shots[0].slug}`) : ''}<button class="icon-btn" data-a="mute" aria-label="Matikan suara">${icon('fa-volume-high')}</button><button class="icon-btn" data-a="more" aria-label="Pengaturan">${icon('fa-gear')}</button><button class="icon-btn d3-help" data-a="help" aria-label="Bantuan">${icon('fa-question')}</button></div></header>
     <div class="d3-hud" aria-hidden="true"><span>NYELIP <b id="d3n">0</b></span><div class="d3-bar">${Array.from({ length: 12 }, () => html`<i></i>`)}</div><span><b id="d3v">0</b> km/j</span></div><div class="d3-pop" role="status"></div>
     <button class="d3-map" data-a="places" aria-label="Pindah destinasi"><canvas width="300" height="300"></canvas></button><span class="d3-attr">Data peta &copy; OpenStreetMap, Overture Maps</span>
     <div class="w-stick" aria-hidden="true"><i></i></div><div class="d3-pedal"><button class="icon-btn" data-a="off" aria-label="Turun atau naik motor (E)">${icon('fa-person-walking')}</button><button class="icon-btn" data-hold="b" aria-label="Rem">${icon('fa-arrow-down')}</button><button class="icon-btn d3-gas" data-hold="f" aria-label="Gas">${icon('fa-arrow-up')}</button></div>
     <a class="btn d3-near" id="d3near" hidden></a><div class="load" id="load" role="status"><div><strong>${b.name}</strong><span id="d3load">Mengunduh peta sekitar</span></div></div></div>`);
   const W = $('#d3', el), canvas = $('canvas', W), load = $('#load', W), say = t => { const s = $('#d3load', W); if (s) s.textContent = t; return new Promise(r => setTimeout(r, 30)); }, coarse = matchMedia('(pointer: coarse)').matches, calm = matchMedia('(prefers-reduced-motion: reduce)').matches; W.classList.toggle('touch', coarse);
   const fail = m => render(load, html`<div><strong>Dunia 3D belum bisa ditampilkan</strong><span>${m}</span><a class="btn primary" href="#/">Ke peta</a></div>`);
-  let dead = false, T, X, d, tex, renderer;
+  let dead = false, T, X, d, tex, renderer; const left = () => dead || !W.isConnected; // pengunjung bisa pindah halaman saat dunianya masih dimuat
   try {
     const [t, ...m] = await Promise.all([import('../../vendor/three3d.min.js'), import('../world3d/gfx.js'), import('../world3d/tex.js'), import('../world3d/city.js'), import('../world3d/model.js'), import('../world3d/traffic.js'), import('../world3d/props.js'), import('../world3d/landmarks.js')]); T = t; X = Object.assign({}, ...m);
     [d, tex] = await Promise.all([fetch(new URL(`../../assets/dunia3d/${slug}.json`, import.meta.url)).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); }), X.ground()]);
   } catch (e) { console.error(e); if (!dead) fail(/404/.test(e.message) ? 'Lokasi ini belum punya data 3D.' : 'Berkasnya gagal diunduh. Periksa koneksi Anda.'); return () => { dead = true; }; }
   try { renderer = new T.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance', depth: false, stencil: false }); } catch (e) { console.error(e); fail('Perangkat ini tidak mendukung grafis 3D (WebGL 2).'); return () => { dead = true; }; }
-  if (!el.contains(W)) { renderer.dispose(); return; }
+  const quit = () => { renderer.dispose(); renderer.forceContextLoss(); };
+  if (left()) return quit();
 
   // ------------------------------------------------------------ mutu gambar
   const LEVEL = [{ name: 'Ringan', px: .75, msaa: 0, ao: false, blur: false, mir: .22, shadow: 1024, far: 240 }, { name: 'Sedang', px: 1, msaa: 2, ao: false, blur: true, mir: .3, shadow: 1024, far: 320 }, { name: 'Tinggi', px: 1.5, msaa: 4, ao: true, blur: true, mir: .5, shadow: 2048, far: 520 }];
   let auto = !pref('dunia3d-mutu'), lv = qs?.get('mutu') != null ? +qs.get('mutu') : auto ? (coarse ? 1 : 2) : pref('dunia3d-mutu') - 1, scale = 1; if (qs?.get('mutu') != null) auto = false; const lite = coarse || lv < 2;
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = T.PCFShadowMap; renderer.autoClear = false; renderer.info.autoReset = false;
-  await say('Menyalakan matahari sore'); if (dead) return;
+  await say('Menyalakan matahari sore'); if (left()) return quit();
   const scene = new T.Scene(), cam = new T.PerspectiveCamera(60, 1, .15, 1600), heaven = X.sky(renderer), mir = X.mirror(), film = X.film(renderer), wind = { value: 0 };
   scene.environment = heaven.env; scene.environmentIntensity = .62; scene.add(heaven.dome);
   const sun = new T.DirectionalLight('#ffbd80', 4.1), SH = lite ? 52 : 72; sun.castShadow = true; sun.shadow.mapSize.set(LEVEL[lv].shadow, LEVEL[lv].shadow); Object.assign(sun.shadow.camera, { left: -SH, right: SH, top: SH, bottom: -SH, near: 10, far: 420 }); sun.shadow.bias = -.0004; sun.shadow.normalBias = .06; sun.shadow.radius = 2.2; scene.add(sun, sun.target);
-  await say('Membangun rumah dan jalan'); if (dead) return;
+  await say('Membangun rumah dan jalan'); if (left()) return quit();
   const net = X.network(d), mark = X.landmark(slug, { T, X, tex, d, net, lite, std: o => new T.MeshStandardMaterial(o) }), town = X.city(d, tex, mir.wet, { lite, skip: mark?.skip }); scene.add(town.root); if (mark) scene.add(mark.root);
-  await say('Menanam pohon dan tiang listrik'); if (dead) return;
+  await say('Menanam pohon dan tiang listrik'); if (left()) return quit();
   const woods = X.trees(scene, d.pohon.filter(([x, z]) => !mark?.bare?.(x / 10, z / 10)).concat(mark?.trees || []), wind, lite), street = X.props(scene, d, net, town, { lite, wind, block: mark?.bare });
-  await say('Memanaskan mesin'); if (dead) return;
+  await say('Memanaskan mesin'); if (left()) return quit();
   const paint = X.paints(), jam = X.traffic(scene, net, paint, { count: lite ? 30 : 64, lite, R: lite ? 170 : 230 }), fog = X.dust(scene), wall = walls(town.solid.concat(mark?.solid || [])), snd = sound();
 
   // ------------------------------------------------------------ pemain
@@ -79,7 +80,7 @@ export default async function world3d(el, c, [slug], qs) {
   const keys = new Set(), stick = { x: 0, y: 0 }, KEYS = { KeyW: 'f', ArrowUp: 'f', KeyS: 'b', ArrowDown: 'b', KeyA: 'l', ArrowLeft: 'l', KeyD: 'r', ArrowRight: 'r', ShiftLeft: 'run', ShiftRight: 'run', Space: 'stop' };
   const pop = t => { const p = $('.d3-pop', W); p.textContent = t; p.classList.remove('on'); void p.offsetWidth; p.classList.add('on'); };
   function hop() { if (!foot) { if (P.v > 3) return toast('Berhenti dulu sebelum turun.'); foot = true; foot0 = { x: P.x, z: P.z, dir: P.dir }; P.x += cos(P.dir) * -.9; P.z += sin(P.dir) * -.9; P.v = 0; rider.visible = false; man.visible = true; } else { if (hypot(P.x - foot0.x, P.z - foot0.z) > 5) return toast('Mendekat dulu ke motor Anda.'); foot = false; Object.assign(P, { ...foot0, v: 0 }); rider.visible = true; man.visible = false; } W.classList.toggle('foot', foot); C.yaw = 0; }
-  const quality = () => { const m = modal(html`<h2>Pengaturan</h2><label class="field">Mutu gambar<select id="d3q"><option value="0">Otomatis</option>${LEVEL.map((l, i) => html`<option value="${i + 1}">${l.name}</option>`)}</select></label><p class="note">Pilih Ringan bila gerakannya tersendat. Pohon dan lalu lintas mengikuti pilihan ini setelah halaman dibuka lagi.</p><div class="row"><button class="btn primary" data-close>Selesai</button><button class="btn" id="d3back">${icon('fa-rotate-left')} Kembali ke jalan</button></div>`); const s = $('#d3q', m), z = $('#d3back', m); s.value = pref('dunia3d-mutu') || 0; s.onchange = () => { pref('dunia3d-mutu', +s.value); auto = !+s.value; lv = auto ? (coarse ? 1 : 2) : s.value - 1; scale = 1; size(); }; z.onclick = () => { if (foot) return toast('Naik motor dulu.'); toRoad(net.nearest(P.x, P.z, false)); m.close(); }; };
+  const quality = () => { const m = modal(html`<h2>Pengaturan</h2><label class="field">Mutu gambar<select id="d3q"><option value="0">Otomatis</option>${LEVEL.map((l, i) => html`<option value="${i + 1}">${l.name}</option>`)}</select></label><p class="note">Pilih Ringan bila gerakannya tersendat. Pohon dan lalu lintas mengikuti pilihan ini setelah halaman dibuka lagi.</p><div class="row"><button class="btn primary" data-close>Selesai</button><button class="btn" id="d3back">${icon('fa-rotate-left')} Kembali ke jalan</button><button class="btn" id="d3help">${icon('fa-question')} Cara bermain</button></div>`); $('#d3help', m).onclick = () => { m.close(); help(); }; const s = $('#d3q', m), z = $('#d3back', m); s.value = pref('dunia3d-mutu') || 0; s.onchange = () => { pref('dunia3d-mutu', +s.value); auto = !+s.value; lv = auto ? (coarse ? 1 : 2) : s.value - 1; scale = 1; size(); }; z.onclick = () => { if (foot) return toast('Naik motor dulu.'); toRoad(net.nearest(P.x, P.z, false)); m.close(); }; };
   const act = { help, more: quality, places: () => pick3d(c), off: hop, mute: t => { snd.set(!snd.mute); showMute(t); } }, showMute = t => { render(t, icon(snd.mute ? 'fa-volume-xmark' : 'fa-volume-high')); t.setAttribute('aria-label', snd.mute ? 'Nyalakan suara' : 'Matikan suara'); }; showMute($('[data-a=mute]', W));
   on(W, 'click', '[data-a]', (e, t) => { act[t.dataset.a](t); if (e.detail) t.blur(); }); on(W, 'pointerdown', '[data-hold]', (e, t) => { t.setPointerCapture(e.pointerId); keys.add(t.dataset.hold); snd.start(); }); ['pointerup', 'pointercancel'].forEach(n => on(W, n, '[data-hold]', (e, t) => keys.delete(t.dataset.hold))); on(W, 'contextmenu', '[data-hold]', e => e.preventDefault());
   const kd = e => { if (document.querySelector('dialog[open]') || /INPUT|TEXTAREA|SELECT/.test(e.target.tagName) || e.ctrlKey || e.metaKey || e.altKey) return; if (KEYS[e.code]) { if (e.code === 'Space' && /^(BUTTON|A)$/.test(e.target.tagName)) return; keys.add(KEYS[e.code]); snd.start(); e.preventDefault(); } else if (e.repeat) return; else if (e.code === 'KeyE') hop(); else if (e.code === 'KeyV') C.mode = (C.mode + 1) % 3; else if (e.code === 'KeyH') { snd.start(); snd.horn(); } else if (e.code === 'KeyR' && !foot) toRoad(net.nearest(P.x, P.z, false)); else if (e.code === 'KeyM') act.places(); }, ku = e => keys.delete(KEYS[e.code]), blur = () => keys.clear(), vis = () => snd.rest(document.hidden);
@@ -149,7 +150,7 @@ export default async function world3d(el, c, [slug], qs) {
     if (auto && raw < 400 && time > 3) { slow += raw > 29 ? raw : -raw * .6; slow = max(0, slow); if (slow > 1800) { slow = 0; if (scale > .72) scale -= .14; else if (lv > 0) { lv--; scale = 1; } else if (scale > .5) scale -= .1; size(); } }
   }
   W.api = { P, C, net, jam, step, draw, hud, renderer, d, town, LEVEL, get lv() { return lv; }, get scale() { return scale; }, stat: () => ({ ...renderer.info.render, nyelip, bar }) };
-  await say('Mengecat langit'); if (dead) return; look(.1); for (let i = 0; i < 30; i++) jam.step(.05, P); try { draw(.016); } catch (e) { console.error(e); fail('Grafis 3D gagal dijalankan di perangkat ini.'); return stop; }
+  await say('Mengecat langit'); if (left()) return stop(); look(.1); for (let i = 0; i < 30; i++) jam.step(.05, P); try { draw(.016); } catch (e) { console.error(e); fail('Grafis 3D gagal dijalankan di perangkat ini.'); return stop; }
   load.classList.add('done'); setTimeout(() => load.remove(), 400); canvas.focus({ preventScroll: true }); prev = performance.now(); if (!qs?.get('beku')) raf = requestAnimationFrame(frame); else W.dataset.siap = 1; if (!pref('dunia3d-bantuan') && !qs?.get('beku')) { pref('dunia3d-bantuan', true); help(); }
   function stop() {
     dead = true; cancelAnimationFrame(raf); ro.disconnect(); removeEventListener('keydown', kd); removeEventListener('keyup', ku); removeEventListener('blur', blur); document.removeEventListener('visibilitychange', vis); snd.close();
