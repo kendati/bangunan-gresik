@@ -57,7 +57,7 @@ export default async function world(el, c, [slug, sceneSlug]) {
   // ------------------------------------------------------------ adegan
   const photos = new T.Scene(), front = new T.Scene(), cam = new T.PerspectiveCamera(65, 1, .1, 4000);
   const sun = new T.DirectionalLight(0xfff1d8, 1.5); sun.position.set(.5, 1, .35); front.add(new T.HemisphereLight(0xffffff, 0xd8d2c8, 2.3), sun);
-  const me = avatar(); front.add(me.group);
+  const me = avatar(); let lit = null; front.add(me.group);
   const hd = canHD(16384), zones = spots.flatMap(p => [...p.list, ...p.olds].filter(s => walkable(s, foto) || flyable(s)).map(s => Object.assign(s.provider === 'kuula' ? kuulaZone(s, !walkable(s, foto), W) : photoZone(s, walkable(s, foto) ? lineOf(s, foto) : null, HOVER.includes(s.panorama_url)), { spot: p })));
   const live = zones.filter(z => !z.scene.now); // jet, terbang, dan berjalan hanya berpindah ke foto terkini
   spots.forEach(p => { p.zone = zones.find(z => z.scene === p.walk); });
@@ -269,7 +269,8 @@ export default async function world(el, c, [slug, sceneSlug]) {
     } else if (P.vy || P.y > 0) { P.vy -= 12 * dt; P.y += P.vy * dt; if (P.y <= 0) P.y = P.vy = 0; }
     me.group.position.set(P.x, 0, P.z); me.group.rotation.y = -P.dir / deg;
     const firing = (keys.has('fire') || shots > 0) && tool && !mapOpen; if (firing) P.dir = C.yaw; me.group.rotation.y = -P.dir / deg;
-    me.step(dt, P.v / power(), P.y, fly, tool ? (firing ? C.pitch / deg : -.5) : null);
+    me.step(dt, P.v / power(), P.y, fly, tool && ride !== 'parasut' ? (firing ? C.pitch / deg : -.5) : null, ride === 'parasut' ? (J.t < 1.3 ? 'duduk' : 'gantung') : null);
+    if (lit !== active && (active.image || active.kuula)) { lit = active; me.light(active.image, active.scene.heading); } // cahaya tokoh mengikuti foto yang sedang dimasuki
     if (firing) {
       const p = Math.min(80, C.pitch + (tool === 'api' ? 24 : 8)) / deg, y = C.yaw / deg, d = { x: Math.sin(y) * Math.cos(p), y: Math.sin(p), z: -Math.cos(y) * Math.cos(p) };
       kit.fire(tool, { x: P.x + Math.cos(y) * .24 + d.x * .9, y: P.y + 1.36 + Math.sin(C.pitch / deg) * .9, z: P.z + Math.sin(y) * .24 + d.z * .9 }, d, dt, power());

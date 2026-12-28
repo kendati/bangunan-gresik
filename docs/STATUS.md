@@ -31,6 +31,7 @@ Di peta, kartu tiap lokasi memuat "Masuk ke dunia" dan daftar foto lokasi itu ya
 - **Benda di dekat kamera** (orang, motor) tampak rebah di lantai, karena satu foto tidak menyimpan kedalaman. Foto tambahan setiap 5 sampai 10 m mengurangi hal ini.
 - **Hanya foto asli.** Pengunjung tidak bisa keluar dari area foto; tidak ada bangunan atau tanah buatan. Pindah area lewat label, tepi foto, atau peta.
 - **Panorama Kuula** ikut dijelajahi (`src/world/kuula.js`). Gambarnya tetap di iframe Kuula di belakang kanvas; arah dan zoomnya dihitung dari posisi pengunjung (`seen` di `geo.js`), jadi yang didekati membesar. Tinggi kamera dan jarak dinding hanya perkiraan. Mengunggah foto aslinya lewat dashboard memberi ruang yang lebih akurat.
+- **Tokoh Dunia Real** (`src/world/avatar.js`) memakai Construction_Male_08 dari Microsoft Rocketbox (MIT, lisensi di `assets/dunia/orang/`), diambil dari rilis glTF `ch-bas/rocketbox-threejs` v0.1.1 lalu dirampingkan `tools/bake_orang.mjs` dan diwarnai `tools/bake_seragam.py`. Napas dan jalan dari rekaman gerak; lari, terbang, menembak, duduk, dan parasut dihitung dari sudut sendi. Cahayanya dari foto 360 yang sedang dimasuki. Bila model gagal diunduh, tokoh sederhana yang lama dipakai.
 - **three.min.js** dibuat dari three 0.188.0 dengan esbuild, hanya memuat kelas yang dipakai di `src/world` dan `src/pages/world.js`.
 
 ## Garis waktu foto
