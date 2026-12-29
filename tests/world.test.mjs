@@ -47,7 +47,16 @@ test('pandangan Kuula mengikuti posisi pengunjung', () => {
 test('model tokoh: ringan, bertulang, punya gerak yang dipakai, dan membawa lisensinya', () => {
   const glb = f => { const b = fs.readFileSync(new URL(`../assets/dunia/orang/${f}`, import.meta.url)); assert.equal(b.readUInt32LE(8), b.length); return [JSON.parse(b.subarray(20, 20 + b.readUInt32LE(12))), b.length]; };
   const [man, a] = glb('petugas.glb'), [move, b] = glb('gerak.glb'), code = fs.readFileSync(new URL('../src/world/avatar.js', import.meta.url), 'utf8'), names = man.nodes.map(n => n.name);
-  assert.ok(a + b < 1e6, 'model lebih dari 1 MB'); assert.deepEqual(move.animations.map(x => x.name).sort(), ['idle_breathe', 'walk']);
+  assert.ok(a + b < 1.2e6, 'model lebih dari 1,2 MB'); assert.deepEqual(move.animations.map(x => x.name).sort(), ['idle_breathe', 'idle_look_around', 'walk', 'wave']);
   for (const [, n] of code.matchAll(/\b((?:[LR]_)?(?:Thigh|Calf|Foot|Toe0|UpperArm|Forearm|Hand|Clavicle|Finger1|Pelvis|Spine\d?|Neck|Head)): \[/g)) assert.ok(names.includes('Bip01 ' + n.replace('_', ' ')), n);
   assert.match(fs.readFileSync(new URL('../assets/dunia/orang/LICENSE-ROCKETBOX.md', import.meta.url), 'utf8'), /MIT License[\s\S]*Microsoft/);
+});
+test('model ringan memakai kerangka yang sama, dan langkah lari tidak meluncur', async () => {
+  const glb = f => { const b = fs.readFileSync(new URL(`../assets/dunia/orang/${f}`, import.meta.url)); return [JSON.parse(b.subarray(20, 20 + b.readUInt32LE(12))), b.length]; }, tri = j => j.meshes.flatMap(m => m.primitives).reduce((s, p) => s + j.accessors[p.indices].count / 3, 0);
+  const [man] = glb('petugas.glb'), [low, size] = glb('petugas-ringan.glb'); assert.deepEqual(low.nodes.map(n => n.name), man.nodes.map(n => n.name)); assert.deepEqual(low.skins[0].joints, man.skins[0].joints); assert.ok(tri(low) <= 3000 && tri(low) > 2000); assert.ok(size < 3e5);
+  const { stride } = await import('../src/world/avatar.js');
+  for (const [v, laju, tapak] of [[4, 1.45, .33], [9, 1.95, .22]]) {
+    const dt = tapak / laju / 40; for (let i = 0; i < 38; i++) { const p = i / 40 * tapak, [a, h] = stride(p, v, laju, tapak), [b] = stride(p + dt * laju, v, laju, tapak); near(a - b, v * dt, 1e-9); assert.equal(h, 0); }
+    near(stride(tapak - 1e-9, v, laju, tapak)[0], stride(tapak + 1e-9, v, laju, tapak)[0], 1e-3); near(stride(1 - 1e-9, v, laju, tapak)[0], stride(0, v, laju, tapak)[0], 1e-3); assert.ok(stride(tapak + (1 - tapak) * .4, v, laju, tapak)[1] > .15);
+  }
 });
