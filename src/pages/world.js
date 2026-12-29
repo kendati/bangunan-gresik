@@ -9,9 +9,9 @@ import { toXZ, toLL, bearing } from '../world/geo.js';
 import { eraName } from '../lib/timeline.js';
 import { photos as photoData, walkable, flyable, settle, lineOf, HOVER } from '../world/spots.js';
 
-const WALK = 3.2, RUN = 9, SEE = 260, EDGE = .95, deg = 180 / Math.PI, wrap = a => ((a + 540) % 360 + 360) % 360 - 180;
+const WALK = 1.9, RUN = 9, SEE = 260, EDGE = .95, deg = 180 / Math.PI, wrap = a => ((a + 540) % 360 + 360) % 360 - 180;
 const meters = d => d < 1000 ? `${Math.round(d)} m` : `${(d / 1000).toLocaleString('id-ID', { maximumFractionDigits: 1 })} km`;
-const help = () => modal(html`<h2>Cara berjalan di Gresik</h2><dl class="help"><dt>${icon('fa-person-walking')} Berjalan</dt><dd>Tombol W A S D atau panah atas dan bawah. Di HP, geser lingkaran di kiri bawah.</dd><dt>${icon('fa-person-running')} Berlari</dt><dd>Tahan Shift, atau tekan tombol lari.</dd><dt>${icon('fa-feather')} Terbang</dt><dd>Tekan F atau tombol terbang. Naik dengan Spasi, turun dengan C, atau tahan tombol panahnya. Naik terus untuk masuk ke foto udara yang lebih tinggi.</dd><dt>${icon('fa-gun')} Alat</dt><dd>Tekan 1 untuk pistol kembang api, 2 untuk pistol air, lalu klik layar atau tahan X. Arahkan dengan memutar pandangan.</dd><dt>${icon('fa-jet-fighter-up')} Jet tempur</dt><dd>Tekan 3 atau tombol jet. Geser layar atau tekan A dan D untuk berbelok, W untuk menambah laju, Spasi dan C untuk naik dan turun. Bidik balon sasaran, lalu klik layar atau tekan X untuk menembakkan rudal. Tekan G untuk kursi lontar dan parasut.</dd><dt>${icon('fa-hand')} Melihat sekeliling</dt><dd>Geser layar. Panah kiri dan kanan juga memutar pandangan. Gulir atau cubit untuk mendekat.</dd>
+const help = () => modal(html`<h2>Cara berjalan di Gresik</h2><dl class="help"><dt>${icon('fa-person-walking')} Berjalan</dt><dd>Tombol W A S D atau panah atas dan bawah. Di HP, geser lingkaran di kiri bawah.</dd><dt>${icon('fa-person-running')} Berlari</dt><dd>Tahan Shift, atau tekan tombol lari.</dd><dt>${icon('fa-feather')} Terbang</dt><dd>Tekan F atau tombol terbang. Naik dengan Spasi, turun dengan C, atau tahan tombol panahnya. Naik terus untuk masuk ke foto udara yang lebih tinggi.</dd><dt>${icon('fa-gun')} Alat</dt><dd>Tekan 1 untuk pistol kembang api, 2 untuk pistol air, lalu klik layar atau tahan X. Arahkan dengan memutar pandangan.</dd><dt>${icon('fa-hand')} Melambai</dt><dd>Tekan H atau tombol tangan.</dd><dt>${icon('fa-jet-fighter-up')} Jet tempur</dt><dd>Tekan 3 atau tombol jet. Geser layar atau tekan A dan D untuk berbelok, W untuk menambah laju, Spasi dan C untuk naik dan turun. Bidik balon sasaran, lalu klik layar atau tekan X untuk menembakkan rudal. Tekan G untuk kursi lontar dan parasut.</dd><dt>${icon('fa-hand')} Melihat sekeliling</dt><dd>Geser layar. Panah kiri dan kanan juga memutar pandangan. Gulir atau cubit untuk mendekat.</dd>
   <dt>${icon('fa-circle-dot')} Titik foto</dt><dd>Semua yang Anda lihat adalah foto 360° asli. Tekan label emas, atau berjalan sampai tepi foto, lalu terus melangkah, untuk pindah ke area foto berikutnya. Label biru membuka foto 360° biasa.</dd><dt>${icon('fa-map')} Peta</dt><dd>Tekan M untuk membuka peta dan pindah ke titik lain.</dd></dl><button class="btn primary" data-close>Mulai berjalan</button>`);
 
 /** Titik foto yang berdekatan digabung menjadi satu tiang. */
@@ -41,7 +41,7 @@ export default async function world(el, c, [slug, sceneSlug]) {
     <div class="w-mini"><div id="wmini"></div><button data-a="map" aria-label="Buka peta besar"></button></div><span class="w-attr">Peta &copy; OpenStreetMap<span id="wkuula" hidden>, foto Kuula</span></span>
     <div class="w-near" id="wnear" role="status"></div>
     <div class="w-stick" aria-hidden="true"><i></i></div><div class="w-btns"><button class="icon-btn" data-a="run" aria-pressed="false" aria-label="Lari">${icon('fa-person-running')}</button><button class="icon-btn" data-hold="up" aria-label="Lompat atau naik">${icon('fa-arrow-up')}</button><button class="icon-btn w-down" data-hold="down" aria-label="Turun">${icon('fa-arrow-down')}</button></div>
-    <div class="w-tools" role="toolbar" aria-label="Terbang dan alat"><button class="icon-btn" data-a="fly" aria-pressed="false" aria-label="Terbang (F)">${icon('fa-feather')}</button><button class="icon-btn" data-a="api" aria-pressed="false" aria-label="Pistol kembang api (1)">${icon('fa-wand-sparkles')}</button><button class="icon-btn" data-a="air" aria-pressed="false" aria-label="Pistol air (2)">${icon('fa-droplet')}</button><button class="icon-btn" data-a="jet" aria-pressed="false" aria-label="Jet tempur (3)">${icon('fa-jet-fighter-up')}</button><button class="icon-btn w-eject" data-a="eject" aria-label="Kursi lontar (G)">${icon('fa-parachute-box')}</button></div><div class="w-lock" aria-hidden="true" hidden></div><button class="icon-btn w-fire" data-hold="fire" aria-label="Tembak (X)" hidden>${icon('fa-bullseye')}</button><div class="w-cross" aria-hidden="true" hidden></div>
+    <div class="w-tools" role="toolbar" aria-label="Terbang dan alat"><button class="icon-btn" data-a="fly" aria-pressed="false" aria-label="Terbang (F)">${icon('fa-feather')}</button><button class="icon-btn" data-a="api" aria-pressed="false" aria-label="Pistol kembang api (1)">${icon('fa-wand-sparkles')}</button><button class="icon-btn" data-a="air" aria-pressed="false" aria-label="Pistol air (2)">${icon('fa-droplet')}</button><button class="icon-btn" data-a="wave" aria-label="Melambaikan tangan (H)">${icon('fa-hand')}</button><button class="icon-btn" data-a="jet" aria-pressed="false" aria-label="Jet tempur (3)">${icon('fa-jet-fighter-up')}</button><button class="icon-btn w-eject" data-a="eject" aria-label="Kursi lontar (G)">${icon('fa-parachute-box')}</button></div><div class="w-lock" aria-hidden="true" hidden></div><button class="icon-btn w-fire" data-hold="fire" aria-label="Tembak (X)" hidden>${icon('fa-bullseye')}</button><div class="w-cross" aria-hidden="true" hidden></div>
     <div class="w-map" id="wmap" hidden><header><h2>Pindah ke titik lain</h2><button class="icon-btn" data-a="map" aria-label="Tutup peta">${icon('fa-xmark')}</button></header><div id="wbig"></div><ul class="places"></ul></div>
     <div class="load" id="load" role="status"><div><strong>Dunia Gresik</strong><span>Menyiapkan foto 360°</span></div></div></div>`);
   const W = $('#world', el), canvas = $('canvas', W), load = $('#load', W);
@@ -58,7 +58,7 @@ export default async function world(el, c, [slug, sceneSlug]) {
   // ------------------------------------------------------------ adegan
   const photos = new T.Scene(), front = new T.Scene(), cam = new T.PerspectiveCamera(65, 1, .1, 4000);
   const sun = new T.DirectionalLight(0xfff1d8, 1.5); sun.position.set(.5, 1, .35); front.add(new T.HemisphereLight(0xffffff, 0xd8d2c8, 2.3), sun);
-  const me = avatar(); let lit = null; front.add(me.group);
+  const me = avatar({ ringan: coarse }); let lit = null; front.add(me.group);
   const hd = canHD(16384), zones = spots.flatMap(p => [...p.list, ...p.olds].filter(s => walkable(s, foto) || flyable(s)).map(s => Object.assign(s.provider === 'kuula' ? kuulaZone(s, !walkable(s, foto), W) : photoZone(s, walkable(s, foto) ? lineOf(s, foto) : null, HOVER.includes(s.panorama_url)), { spot: p })));
   const live = zones.filter(z => !z.scene.now); // jet, terbang, dan berjalan hanya berpindah ke foto terkini
   spots.forEach(p => { p.zone = zones.find(z => z.scene === p.walk); });
@@ -156,7 +156,7 @@ export default async function world(el, c, [slug, sceneSlug]) {
   const equip = k => { if (ride && tool !== k) return; tool = tool === k ? null : k; for (const n in guns) { guns[n].visible = tool === n; $(`[data-a=${n}]`, W).setAttribute('aria-pressed', tool === n); } $('.w-fire', W).hidden = $('.w-cross', W).hidden = !tool; keys.delete('fire'); kit.ready(); };
   const takeOff = () => { if (ride === 'jet') return leave(); if (ride) return; if (!fly) { setFly(true); P.y = Math.max(P.y, 1.2); return; } if (!active.air) return setFly(false); const g = live.filter(z => !z.air && z.spot.b === active.spot.b).sort((a, b) => dist(a) - dist(b))[0]; g ? visit(g.spot, g) : toast('Belum ada foto setinggi orang di bawah sini.'); };
   const act = {
-    fold: () => { folded = !folded; pref('dunia-panel-kecil', folded); $('#wnear', W).classList.toggle('fold', folded); near = ''; hud.t = 0; }, help, view: () => { C.dist = C.dist < .6 ? 4.6 : 0; }, map: () => toggleMap(), fly: takeOff, jet: board, eject, api: () => equip('api'), air: () => equip('air'), mute: t => { kit.sound.mute = !kit.sound.mute; t.setAttribute('aria-pressed', kit.sound.mute); render(t, icon(kit.sound.mute ? 'fa-volume-xmark' : 'fa-volume-high')); }, run: t => { run = !run; t.setAttribute('aria-pressed', run); },
+    fold: () => { folded = !folded; pref('dunia-panel-kecil', folded); $('#wnear', W).classList.toggle('fold', folded); near = ''; hud.t = 0; }, help, view: () => { C.dist = C.dist < .6 ? 4.6 : 0; }, map: () => toggleMap(), fly: takeOff, wave: () => me.wave(), jet: board, eject, api: () => equip('api'), air: () => equip('air'), mute: t => { kit.sound.mute = !kit.sound.mute; t.setAttribute('aria-pressed', kit.sound.mute); render(t, icon(kit.sound.mute ? 'fa-volume-xmark' : 'fa-volume-high')); }, run: t => { run = !run; t.setAttribute('aria-pressed', run); },
     next: () => goal && visit(goal), go: t => visit(spots[t.dataset.i]), era: t => travel(t.dataset.id), open: t => { save(); location.hash = `#/tur/${t.dataset.to}`; }
   };
   on(W, 'click', '[data-a]', (e, t) => { act[t.dataset.a](t); if (e.detail) t.blur(); });
@@ -170,7 +170,7 @@ export default async function world(el, c, [slug, sceneSlug]) {
     if (e.code === 'KeyM') return toggleMap(); if (mapOpen) return;
     if (e.code === 'Space') { if (/^(BUTTON|A)$/.test(e.target.tagName)) return; e.preventDefault(); if (!e.repeat) jump(); }
     if (KEYS[e.code]) { keys.add(KEYS[e.code]); if (ride === 'jet' && e.code === 'KeyX') shots = .02; if (e.code.startsWith('Arrow')) e.preventDefault(); }
-    else if (e.repeat) return; else if (e.code === 'KeyF') takeOff(); else if (e.code === 'Digit1') equip('api'); else if (e.code === 'Digit2') equip('air'); else if (e.code === 'Digit3' || e.code === 'KeyJ') board(); else if (e.code === 'KeyG') eject(); else if (e.code === 'KeyV') act.view(); else if (e.code === 'KeyE') $('#wnear .row button', W)?.click();
+    else if (e.repeat) return; else if (e.code === 'KeyF') takeOff(); else if (e.code === 'Digit1') equip('api'); else if (e.code === 'Digit2') equip('air'); else if (e.code === 'Digit3' || e.code === 'KeyJ') board(); else if (e.code === 'KeyG') eject(); else if (e.code === 'KeyH') act.wave(); else if (e.code === 'KeyV') act.view(); else if (e.code === 'KeyE') $('#wnear .row button', W)?.click();
   };
   const ku = e => keys.delete(KEYS[e.code]), blur = () => keys.clear(), sleep = () => kit.sound.rest(document.hidden);
   document.addEventListener('visibilitychange', sleep);
@@ -249,7 +249,7 @@ export default async function world(el, c, [slug, sceneSlug]) {
     if (ride === 'jet') { flyJet(dt); shots = Math.max(0, shots - dt); kit.step(dt); return; }
     let f = keys.has('f') - keys.has('b') - stick.y, s = keys.has('r') - keys.has('l') + stick.x; const l = Math.min(1, Math.hypot(f, s));
     const aim = l > .12 && !mapOpen ? (keys.has('run') || run ? RUN : WALK) * l * (power() > 1 ? power() : fly ? 1.4 : 1) : 0; P.v += (aim - P.v) * Math.min(1, dt * 9);
-    if (aim) P.dir = wrap(P.dir + wrap(C.yaw + Math.atan2(s, f) * deg - P.dir) * Math.min(1, dt * 12));
+    if (aim) P.dir = wrap(P.dir + wrap(C.yaw + Math.atan2(s, f) * deg - P.dir) * Math.min(1, dt * 8));
     if (P.v > .05 && !lift) {
       const go = aim ? C.yaw + Math.atan2(s, f) * deg : P.dir, dx = Math.sin(go / deg) * P.v * dt, dz = -Math.cos(go / deg) * P.v * dt;
       // Pengunjung selalu berada di dalam foto. Di tepinya ia menyusuri dinding, atau masuk ke foto sebelah bila keduanya bersambung.
@@ -297,7 +297,7 @@ export default async function world(el, c, [slug, sceneSlug]) {
   }
   const v3 = new T.Vector3();
   function draw() {
-    renderer.clear();
+    me.shadow(renderer); renderer.clear();
     const vis = zones.filter(z => z.alpha > 0 && z.mesh).sort((a, b) => (a === active) - (b === active));
     vis.forEach(z => { photos.add(z.mesh); renderer.clearDepth(); renderer.render(photos, cam); photos.remove(z.mesh); });
     if (vis.length) renderer.clearDepth();
