@@ -30,7 +30,7 @@ export function kendaraan({ net, jam, wall, G, H, scene, X }) {
   /** Tempat turun yang kosong: kiri, kanan, belakang, lalu depan. null bila semuanya terhalang. */
   function turun(c) { const w = c.wid / 2 + .45, l = c.len / 2 + .5, m = RODA2(c.kind) ? 0 : min(1, c.len * .15); for (const [a, s] of [[m, -w], [m, w], [-m, -w], [-m, w], [-l, 0], [l, 0]]) { const [x, z] = titik(c, a, s); if (wall.clear(c.x, c.z, x, z) < 1 || !bebas(x, z, c)) continue; const k = { x, z, dir: 0 }; wall.push(k, .3); if (hypot(k.x - x, k.z - z) > .2 || G.muka(x, z) === X.MUKA.air) continue; return [x, z]; } return null; }
   /** Yang bisa dilakukan di titik ini: { teks, c, jenis }. */
-  function pilihan(P) { let best = null, d = 8; for (const c of jam.cars) { if (c.off || c.mine || c.tamu) continue; const j = jarak(c, P.x, P.z), boleh = c.kosong && c.setop?.fase !== 'rem'; if (boleh ? j < 2.6 && j - 3 < d : !c.setop && !c.kosong && j < d) { d = boleh ? j - 3 : j; best = { c, jenis: boleh ? 'naik' : 'setop' }; } } return best; }
+  function pilihan(P) { let best = null, d = 8; for (const c of jam.cars) { if (c.off || c.mine || c.tamu) continue; const j = jarak(c, P.x, P.z), boleh = c.kosong && c.setop?.fase !== 'rem'; if (boleh ? j < 3.2 && j - 3 < d : !c.setop && !c.kosong && j < d) { d = boleh ? j - 3 : j; best = { c, jenis: boleh ? 'naik' : 'setop' }; } } return best; }
   function setop(c) { c.setop = { fase: 'rem', t: 0 }; }
   /** Pengemudi berjalan memutari kendaraannya ke tepi kiri jalan. */
   function keluar(c) {
