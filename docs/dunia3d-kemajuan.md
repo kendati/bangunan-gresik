@@ -36,7 +36,7 @@ Ketinggian tanah: Copernicus GLO-30 (30 m, dihaluskan), data bebas pakai dengan 
 - Keputusan: 6 pemain per ruang, anggaran 40 pesan per detik per ruang, laju `min(3, 40/N²)`. Dua ruang penuh sekaligus masih di bawah batas.
 - Hitungan sebenarnya (`tools/hitung_pesan.cjs`, 5 menit, 6 pemain terus bergerak, server tiruan): 1.898 kiriman, 11.388 pesan, rata-rata 38 per detik, puncak 54, rata-rata 115 byte. Kuota sebulan cukup untuk sekitar 14 jam ruang penuh, atau sekitar 46 jam bila hanya berdua.
 - Hanya satu tab sendirian tidak mengirim gerak sama sekali.
-- **Server Realtime asli belum diuji** dari lingkungan ini (supabase.co diblokir).
+- Server Realtime asli diuji 2026-12-29 di situs langsung lewat Chrome: dua tab di ruang teman saling terlihat, gerak dan pesan sampai. Putus sambungan dan ruang penuh baru diuji dengan server tiruan.
 
 ## Tahap 4 dan 5. Percakapan dan alat
 
@@ -69,7 +69,8 @@ Ketinggian tanah: Copernicus GLO-30 (30 m, dihaluskan), data bebas pakai dengan 
 
 - `npm test`; `node tools/uji_bersama.cjs [folder gambar]` (dua browser: saling terlihat, ganti nama, nama tetap, pesan, alat, putus, kiriman palsu, ruang penuh, suara); `node tools/hitung_pesan.cjs 5 6`. Dua yang terakhir perlu server lokal di port 5173.
 - 13 jenis kendaraan disetop, dinaiki, dan ditinggal. Tangga Giri Kedaton: pejalan kaki naik di 51 dari 52 titik, motor ditolak di 52 dari 52. Kebun bisa dimasuki keduanya. 12 destinasi berjalan tanpa galat.
-- Belum diuji: HP asli, Safari iPhone, 30 gambar per detik di HP menengah, dan server Realtime asli.
+- Belum diuji: HP asli, Safari iPhone, dan 30 gambar per detik di HP menengah.
+- Laptop Intel Iris Xe (Alun-Alun Menganti): mutu Rendah 960x448 sekitar 52 gambar per detik saat sore dan 38 saat malam hujan; mutu Sedang 1280x598 sekitar 25. Mutu otomatis menurunkan beban sendiri bila tersendat. Target 60 di mutu Sedang belum tercapai.
 
 ## Titik lanjutan
 
