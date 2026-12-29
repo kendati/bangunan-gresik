@@ -2,6 +2,7 @@
 import { html, icon, toast, url } from '../lib/dom.js';
 import { needMap } from '../lib/libs.js';
 import { photos, walkable, enterable } from '../world/spots.js';
+import { has3d } from '../world3d/list.js';
 
 export const layers = () => ({
   osm: L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>' }),
@@ -13,11 +14,11 @@ export async function buildingMap(el, buildings) {
   const [foto] = await Promise.all([photos(), needMap()]);
   const map = L.map(el, { scrollWheelZoom: false }).setView([-7.16, 112.58], 10), { osm, sat } = layers(), group = L.featureGroup().addTo(map), marks = new Map();
   let me;
-  /** Pilihan masuk ke dunia di foto milik lokasi ini. Kosong bila belum ada foto yang bisa dimasuki. */
+  /** Dua pilihan dunia lokasi ini: foto 360 aslinya dan versi 3D. Yang belum tersedia tidak ditampilkan. */
   const enter = b => {
-    const list = enterable(b, foto); if (!list.length) return '';
+    const list = enterable(b, foto), d3 = has3d(b); if (!list.length && !d3) return '';
     const go = s => `#/dunia/${b.slug}/${s.slug}`, ic = s => icon(walkable(s, foto) ? 'fa-person-walking' : 'fa-feather');
-    return html`<a class="btn enter-world small" href="${go(list[0])}">${ic(list[0])} Masuk ke dunia</a>${list.length > 1 ? html`<p>Atau mulai dari foto ini:</p><ul>${list.map(s => html`<li><a href="${go(s)}">${ic(s)} ${s.title}</a></li>`)}</ul>` : ''}`;
+    return html`<div class="worlds">${d3 ? html`<a class="btn enter-3d small" href="#/dunia3d/${b.slug}">${icon('fa-motorcycle')} Dunia 3D</a>` : ''}${list.length ? html`<a class="btn enter-world small" href="${go(list[0])}">${ic(list[0])} Dunia Real</a>` : ''}</div>${list.length > 1 ? html`<p>Dunia Real dari foto lain:</p><ul>${list.map(s => html`<li><a href="${go(s)}">${ic(s)} ${s.title}</a></li>`)}</ul>` : ''}`;
   };
   sat.addTo(map);
   L.control.layers({ Peta: osm, Satelit: sat }, null, { collapsed: false }).addTo(map);

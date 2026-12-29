@@ -36,6 +36,7 @@ Mode `--lokal` menjalankan migrasi yang sama di dalam memori. Data hilang saat s
 | `assets/panoramas` | Panorama dalam versi HD, ringan, dan thumbnail |
 | `assets/data/seed.json` | Salinan statis yang dipakai bila database tidak terjangkau |
 | `assets/dunia` | Garis tanah foto yang bisa dijalani (`foto.json`) |
+| `assets/dunia3d` | Peta, tekstur, dan gambar kecil Dunia 3D |
 | `assets/logo` | Logo JESIKA (`jesika.png`, `jesika.webp`) dan ikon persegi (`ikon.png`) |
 | `tools` | Server lokal, penggabung foto drone, pembuat data awal |
 | `vendor` | Pannellum, Leaflet, supabase-js, model-viewer, Three.js, Font Awesome |
