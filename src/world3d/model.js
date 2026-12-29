@@ -1,6 +1,6 @@
 import * as T from '../../vendor/three3d.min.js';
 import { canvas, write, texture, random } from './tex.js';
-const V = T.Vector3, { sin, cos, PI, min, max, abs, sqrt } = Math, clamp = (v, a, b) => min(b, max(a, v)), mix = (a, b, t) => a + (b - a) * t, smooth = (a, b, v) => { const t = clamp((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+const V = T.Vector3, { floor, sin, cos, PI, min, max, abs, sqrt } = Math, clamp = (v, a, b) => min(b, max(a, v)), mix = (a, b, t) => a + (b - a) * t, smooth = (a, b, v) => { const t = clamp((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
 /** Geser satu irisan ke samping. */
 const off = (q, x) => [q[0], q[1], q[2], q[3], q[4] || 2, x];
 /** Kumpulan potongan bentuk, digabung per bahan. Bahan: cat (warna per kendaraan), isi (warna per titik), kaca, lampu. */
@@ -147,6 +147,7 @@ export function moto(sport) {
   if (sport) {
     tyre(-.71, .31, .12); tyre(.7, .315, .19); for (const e of [-1, 1]) { k.rod('isi', [e * .1, .31, -.71], [e * .105, .92, -.47], .027, '#c9a040'); k.cyl('isi', .15, .15, .008, '#8d9094', e * .078, .31, -.71, 0, 0, PI / 2, 22); k.rod('isi', [e * .1, .32, .7], [e * .12, .46, .1], .036, '#303236'); }
     k.loft('cat', [[-.9, .68, .02, .02], [-.84, .69, .12, .1, 2.4], [-.68, .74, .19, .17, 2.4], [-.45, .72, .22, .26, 2.4], [-.2, .6, .215, .3, 2.6], [.08, .52, .18, .26, 2.6], [.24, .5, .1, .16, 2.4]], '#fff', 22); // fairing
+    for (const e of [-1, 1]) k.add('stiker', new T.PlaneGeometry(.42, .2), '#fff', e * .228, .72, -.36, 0, e * (PI / 2 + .04) + (e > 0 ? -.08 : .08), 0); // stiker sudah mulai mengelupas
     k.loft('cat', [[-.36, .9, .06, .03], [-.28, .93, .15, .1, 2.3], [-.08, .95, .165, .12, 2.3], [.12, .88, .12, .09, 2.3], [.2, .84, .09, .05]], '#fff', 18); // tangki
     k.loft('kaca', [[-.78, .86, .03, .02], [-.66, .93, .12, .07, 2.2], [-.5, 1.0, .13, .09, 2.2], [-.42, 1.0, .11, .08, 2.2]], '#fff', 16); k.box('lampu', .1, .045, .03, '#fff0d2', -.085, .69, -.865, 0, .35, .15); k.box('lampu', .1, .045, .03, '#fff0d2', .085, .69, -.865, 0, -.35, -.15);
     k.loft('isi', [[.12, .8, .09, .03, 3], [.3, .8, .125, .035, 3], [.48, .84, .1, .03, 3]], '#131315', 14); k.loft('cat', [[.22, .74, .08, .06], [.42, .8, .125, .075, 2.4], [.64, .9, .1, .065, 2.4], [.86, .985, .05, .03, 2.4], [.9, .99, .03, .015]], '#fff', 16);
@@ -163,11 +164,13 @@ export function moto(sport) {
 export function decals() {
   const r = random(11), [P, p] = canvas(1024, 512), L = 'ABCDEFGHJKLNPRSTUVWXYZ', pick = s => s[r() * s.length | 0];
   for (let i = 0; i < 32; i++) { const x = i % 4 * 256, y = (i >> 2) * 64; p.fillStyle = i > 25 ? '#e9b92c' : '#f2f2ee'; p.fillRect(x, y, 256, 64); p.strokeStyle = '#222'; p.lineWidth = 3; p.strokeRect(x + 4, y + 4, 248, 56); write(p, `W ${1000 + r() * 8999 | 0} ${pick(L)}${pick(L)}`, x + 128, y + 30, 226, 42, '#141414', 800); }
+  for (let i = 0; i < 1500; i++) { p.fillStyle = `rgba(${96 + r() * 40},${82 + r() * 30},${62 + r() * 20},${.04 + r() * .16})`; const v = r(); p.fillRect(r() * 1024, (floor(r() * 8) + 1 - v * v * .9) * 64, 2 + r() * 14, 1 + r() * 5); } // plat kusam oleh debu jalan
+  const [Q, s0] = canvas(512, 256); s0.clearRect(0, 0, 512, 256); s0.fillStyle = '#f4f3ee'; s0.beginPath(); s0.moveTo(0, 150); s0.lineTo(512, 60); s0.lineTo(512, 96); s0.lineTo(0, 205); s0.fill(); s0.fillStyle = '#1b2f55'; s0.beginPath(); s0.moveTo(0, 214); s0.lineTo(512, 104); s0.lineTo(512, 118); s0.lineTo(0, 236); s0.fill(); s0.save(); s0.translate(170, 92); s0.rotate(-.18); write(s0, 'JESIKA', 0, 0, 300, 74, '#f4f3ee', 900); s0.restore(); s0.save(); s0.translate(420, 176); s0.rotate(-.18); write(s0, '36', 0, 0, 120, 92, '#f7c21a', 900); s0.restore(); s0.globalCompositeOperation = 'destination-out'; for (let i = 0; i < 260; i++) { s0.fillStyle = `rgba(0,0,0,${r() * .7})`; s0.fillRect(r() * 512, r() * 256, 1 + r() * 22, 1 + r() * 1.6); } s0.globalCompositeOperation = 'source-over';
   const ads = [['#c8252c', '#ffd23f', 'NASI KRAWU', 'gurih sampai Gresik'], ['#f4f0e6', '#b3202a', 'Pulang malu,', 'nggak pulang kangen'], ['#0c5a3c', '#f6e7b0', 'OTAK-OTAK BANDENG', 'oleh-oleh Gresik'], ['#1a3f86', '#ffffff', 'PUDAK GRESIK', 'manis legit'], ['#f2a51f', '#3a1a08', 'KOPI GIRAS', 'melek sampai pagi'], ['#fbfaf5', '#27477c', 'Jaga jarak,', 'bukan jaga hati'], ['#7b1f5e', '#ffe39a', 'JUBUNG & AYAS', 'jajan pasar Gresik'], ['#25323d', '#ffb629', 'HATI-HATI', 'truk ini punya cicilan']];
   const [A, a] = canvas(1024, 1024); ads.forEach(([b, f, t, s], i) => { const x = i % 2 * 512, y = (i >> 1) * 256; a.fillStyle = b; a.fillRect(x, y, 512, 256); const g = a.createRadialGradient(x + 420, y + 190, 10, x + 420, y + 190, 190); g.addColorStop(0, f + '66'); g.addColorStop(1, f + '00'); a.fillStyle = g; a.fillRect(x, y, 512, 256); write(a, t, x + 256, y + 104, 450, 74, f); write(a, s, x + 256, y + 182, 400, 34, f, 600); a.fillStyle = 'rgba(60,48,36,.12)'; for (let k = 0; k < 30; k++) a.fillRect(x + r() * 512, y + r() * 256, r() * 60, 2); });
   const [N, n] = canvas(512, 180); write(n, 'DCKPKP', 256, 92, 490, 150, '#fff');
   const [K, z] = canvas(128, 256, '#000'), im = z.getImageData(0, 0, 128, 256); for (let y = 0; y < 256; y++) for (let x = 0; x < 128; x++) { const a = Math.max(0, abs(x - 63.5) / 63.5 - .62) / .38, b = Math.max(0, abs(y - 127.5) / 127.5 - .8) / .2, d = Math.min(1, Math.hypot(a, b)); im.data[(y * 128 + x) * 4 + 3] = 205 * (1 - d * d * (3 - 2 * d)); } z.putImageData(im, 0, 0);
-  return { kolong: texture(K), plat: texture(P, { srgb: true }), gambar: texture(A, { srgb: true }), nama: texture(N, { srgb: true }) };
+  return { stiker: texture(Q, { srgb: true }), kolong: texture(K), plat: texture(P, { srgb: true }), gambar: texture(A, { srgb: true }), nama: texture(N, { srgb: true }) };
 }
 export const SPEC = {
   mpv: { L: 4.35, W: 1.72, wheel: .32, axF: -1.36, axR: 1.28, belt: .98, nose: .72, hood: 1.0, cowl: -1.12, roofF: -.3, roofR: 1.72, top: 1.7, tail: 1.6, pillars: [.32, 1.12], doors: [.36, 1.14, -.62], lampH: [.68, .82], lampR: [.86, 1.2], rail: 1 },

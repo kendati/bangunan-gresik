@@ -2,7 +2,7 @@ import * as T from '../../vendor/three3d.min.js';
 /** Arah matahari sore: rendah di barat, sedikit ke utara. */
 export const SUN = new T.Vector3(-.78, .29, -.5).normalize();
 /** Sakelar tahap grafis untuk pemeriksaan (?tahap=0..4) dan bahan bersama semua permukaan. */
-export const FX = { foto: { value: 1 }, tembus: { value: 1 }, tembok: { value: null } };
+export const FX = { foto: { value: 1 }, tembus: { value: 1 }, tembok: { value: null }, hujan: { value: 0 } };
 /** Derau halus siap pakai (256 x 256, berulang), jauh lebih ringan daripada dihitung per titik gambar. */
 const DERAU = { value: (() => { const n = 256, a = new Uint8Array(n * n); let s = 7; for (let i = 0; i < a.length; i++) { s = s * 16807 % 2147483647; a[i] = s >> 8 & 255; } const t = new T.DataTexture(a, n, n, T.RedFormat); t.wrapS = t.wrapT = T.RepeatWrapping; t.magFilter = t.minFilter = T.LinearFilter; t.needsUpdate = true; return t; })() };
 // Titik paling terang di foto langit (kolom .433) diputar tepat ke arah matahari.
@@ -27,11 +27,13 @@ const ACAK_MAP = `
 /** Pasang foto tanpa pola berulang pada bahan biasa. */
 export function acak(mat) { const old = mat.onBeforeCompile, key = mat.customProgramCacheKey(); mat.onBeforeCompile = (s, r) => { old?.call(mat, s, r); s.uniforms.foto = FX.foto; s.uniforms.derau = DERAU; s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform float foto;' + ACAK).replace('#include <map_fragment>', ACAK_MAP).replace('#include <normal_fragment_maps>', ACAK_N); }; mat.customProgramCacheKey = () => key.length + 'acak' + (mat.userData.kode || ''); return mat; }
 /** Foto tembok kusam (Menganti) sebagai noda dan butiran cat, dipetakan menurut letaknya di dunia. */
-export function plester(mat, k = 1) {
-  mat.onBeforeCompile = s => { Object.assign(s.uniforms, { foto: FX.foto, tembok: FX.tembok, temK: { value: k } }); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 pW, pN;').replace('#include <project_vertex>', '#include <project_vertex>\n{ vec4 q = vec4(transformed, 1.); vec3 n = objectNormal;\n#ifdef USE_INSTANCING\nq = instanceMatrix * q; n = mat3(instanceMatrix) * n;\n#endif\npW = (modelMatrix * q).xyz; pN = mat3(modelMatrix) * n; }');
+export function plester(mat, k = 1, jendela = false) { // jendela: gorden, kaca, dan lampu tiap petak dinding dibuat berbeda
+  mat.onBeforeCompile = s => { Object.assign(s.uniforms, { foto: FX.foto, tembok: FX.tembok, temK: { value: k } }); if (jendela) { s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float petak; varying float vPetak;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvPetak = petak;'); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vPetak;').replace('#include <map_fragment>', `#include <map_fragment>
+        { float a = fract(vPetak * 7.3), g = dot(sampledDiffuseColor.rgb, vec3(.33)), k = smoothstep(.32, .12, g); vec3 gorden = a < .3 ? vec3(1.9, 1.7, 1.35) : a < .5 ? vec3(1.1, 1.35, 1.5) : a < .7 ? vec3(1.6, 1.1, .9) : vec3(.62); diffuseColor.rgb *= mix(vec3(1.), gorden, k * foto); diffuseColor.rgb *= .9 + .2 * fract(vPetak * 13.7); }`).replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n{ float a = fract(vPetak * 23.1); totalEmissiveRadiance *= a < .38 ? .04 : .6 + a * .9; totalEmissiveRadiance *= mix(vec3(1.), vec3(.75, .95, 1.25), step(.86, a)); }'); }
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 pW, pN;').replace('#include <project_vertex>', '#include <project_vertex>\n{ vec4 q = vec4(transformed, 1.); vec3 n = objectNormal;\n#ifdef USE_INSTANCING\nq = instanceMatrix * q; n = mat3(instanceMatrix) * n;\n#endif\npW = (modelMatrix * q).xyz; pN = mat3(modelMatrix) * n; }');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 pW, pN; uniform sampler2D tembok; uniform float foto, temK;').replace('#include <color_fragment>', `#include <color_fragment>
       { vec3 a = abs(pN); vec2 u = a.y > .8 ? pW.xz : a.x > a.z ? pW.zy : pW.xy; vec3 t = texture2D(tembok, u * .17).rgb / .32, w = texture2D(tembok, u.yx * .043 + .37).rgb / .32; t = clamp(t * mix(vec3(1.), w, .5), 0., 1.5); diffuseColor.rgb *= mix(vec3(1.), t, foto * temK * .7); }`); };
-  mat.customProgramCacheKey = () => 'plester'; return mat;
+  mat.customProgramCacheKey = () => 'plester' + jendela; return mat;
 }
 /** Bayangan yang tepinya makin lembut bila makin jauh dari bendanya. shadowRadius: kebalikan lebar peta bayangan (meter); negatif berarti versi ringan. */
 export function softShadows() {
@@ -141,12 +143,12 @@ export function film(renderer) {
       float corong(int i, vec3 u){ return lD[i].w < -1. ? smoothstep(-.35, .5, dot(-u, lD[i].xyz) + (lD[i].w < -1.9 ? 2. : 0.)) : smoothstep(lD[i].w, mix(lD[i].w, 1., .45), dot(-u, lD[i].xyz)); }
       /* Lampu malam: warna asli permukaan ditaksir dari cahaya sekitar yang rata, lalu diterangi lampu terdekat. Aspal basah memantulkannya memanjang. */
       vec3 lampuMalam(vec3 c, vec3 o, vec3 d, float l, bool ada){ vec3 sum = vec3(0.), kilau = vec3(0.), w = o + d * l, n = normalize(cross(dFdx(w), dFdy(w))); if (dot(n, d) > 0.) n = -n; vec3 nd = normalize(mix(n, -d, smoothstep(12., 40., l))); float basah = ada ? smoothstep(.9, .985, n.y) * (.45 + .75 * nse(w.xz * 1.7)) : 0., F = .06 + .94 * pow(1. - max(-d.y, 0.), 5.);
-        if (ada) for (int i = 0; i < lN; i++) { vec3 L = lP[i].xyz - w; float r = length(L), R = lP[i].w; L /= r; if (r < R) { float f = r / R; f *= f; f = 1. - f * f; sum += lC[i].rgb * f * f / (r * r + .6) * corong(i, L) * max(dot(nd, L) * .8 + .2, 0.); }
+        if (ada) for (int i = 0; i < lN; i++) { vec3 L = lP[i].xyz - w; float r = length(L), R = lP[i].w; L /= r; if (r < R) { float f = r / R; f *= f; f = 1. - f * f; sum += lC[i].rgb * f * f / (r * r + .6) * corong(i, L) * max(dot(nd, L) * .6 + .4, 0.); }
           if (basah > .02 && r < 90.) { float h = max(normalize(L - d).y, 0.), m = max(lC[i].r, .001); kilau += lC[i].rgb / m * lC[i].w * (pow(h, 700.) * 1.7 + pow(h, 90.) * .3) * F * min(1., m) * (lD[i].w < -1.9 ? 1. : smoothstep(-.2, .7, dot(-L, lD[i].xyz))) * (1. - r / 90.); } }
         c += min(c * terang, vec3(.75)) * sum + kilau * basah * 2.6;
         float j = hsh(gl_FragCoord.xy * .013 + 3.7), T = min(l, 42.), D = T / langkah; vec3 u = vec3(0.);
         for (float s = 0.; s < langkah; s++) { float t = (s + j) / langkah; t *= t; vec3 q = o + d * T * t; float berat = 2. * sqrt(t) * T / langkah; for (int i = 0; i < min(lN, 8); i++) { if (lD[i].w < -1.) continue; vec3 L = lP[i].xyz - q; float r = length(L); if (r > lP[i].w) continue; float f = 1. - r / lP[i].w; u += lC[i].rgb * corong(i, L / r) * (lD[i].y < -.9 ? .3 : 1.) * f * f / (r * r + 9.) * berat; } }
-        return c + u * .0062; }
+        return c + u * .005; }
       void main(){ vec3 c = max(texture2D(t, v).rgb, 0.); float z = texture2D(dep, v).r, solid = 1.; if (z >= 1.) solid = .12; if (z < 1.) { c *= mix(1., texture2D(ao, v).r, aoK); vec3 p = at(v), d = mat3(cam) * p; float l = length(d); d /= l; float y0 = cam[3].y, f = 1. - exp(-pow(l * haze, 1.25) * mix(1., .55, clamp((y0 + d.y * l) / 60., 0., 1.))); vec3 g = air(vec3(d.x, max(d.y, .02), d.z)); if (malam > .5) c = lampuMalam(c, cam[3].xyz, d, l, true); c = mix(c, g * .84, f); } else if (malam > .5) c = lampuMalam(c, cam[3].xyz, normalize(mat3(cam) * at(v)), 60., false);
         gl_FragColor = vec4(min(c, vec3(60.)), solid); }`, { t: main.texture, dep, ao: ao2.texture, iP: M4(), cam: M4(), aoK: 1, haze: .0036, terang: 1, langkah: 6, lP: Array.from({ length: LAMPU_MAKS }, () => new T.Vector4()), lC: Array.from({ length: LAMPU_MAKS }, () => new T.Vector4()), lD: Array.from({ length: LAMPU_MAKS }, () => new T.Vector4()), lN: 0 }, LANGIT),
     down: mk(`uniform sampler2D t; uniform vec2 px; uniform float first; vec3 g(vec2 o){ vec4 q = texture2D(t, v + o * px); vec3 c = q.rgb; if (first > .5) { c *= q.a; float l = max(c.r, max(c.g, c.b)); c *= smoothstep(1.05, 2.6, l) / (1. + l * .06); } return c; }

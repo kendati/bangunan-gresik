@@ -101,9 +101,9 @@ export function city(d, tex, wet, { lite = false, skip = () => false, G = ground
       for (const m in dulu) { const P = part(cx, cz, m).P; for (let i = dulu[m] + 1; i < P.length; i += 3) P[i] += alas; }
     }
   });
-  plester(mWall); plester(mSlab); plester(mTile, .5);
+  plester(mWall, 1, true); plester(mSlab); plester(mTile, .5);
   const M = { wall: mWall, tile: mTile, tin: mTin, slab: mSlab }, blocks = [];
-  for (const [k, c] of cells) { const [i, j] = k.split(',').map(Number); for (const m in c) { if (!c[m].I.length) continue; const o = c[m], g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(o.P, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(o.N, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(o.U, 2)); g.setAttribute('color', new T.Float32BufferAttribute(o.C, 3)); g.setIndex(o.I); const s = new T.Mesh(g, M[m]); s.castShadow = s.receiveShadow = true; s.userData.at = [(i + .5) * CELL, (j + .5) * CELL]; root.add(s); blocks.push(s); own.push(g); } cells.delete(k); }
+  for (const [k, c] of cells) { const [i, j] = k.split(',').map(Number); for (const m in c) { if (!c[m].I.length) continue; const o = c[m], g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(o.P, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(o.N, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(o.U, 2)); g.setAttribute('color', new T.Float32BufferAttribute(o.C, 3)); g.setIndex(o.I); if (m === 'wall') { const h = k => { const v = Math.sin(k * 91.7 + i * 17.3 + j * 7.1) * 43758.5; return v - floor(v); }, A = new Float32Array(o.P.length / 3), u = g.attributes.uv; for (let q = 0; q < A.length; q += 4) { A.fill(h(q), q, q + 4); if (h(q + 1) < .5) for (const [a, b] of [[0, 1], [2, 3]]) { const t = u.getX(q + a); u.setX(q + a, u.getX(q + b)); u.setX(q + b, t); } } g.setAttribute('petak', new T.BufferAttribute(A, 1)); } const s = new T.Mesh(g, M[m]); s.castShadow = s.receiveShadow = true; s.userData.at = [(i + .5) * CELL, (j + .5) * CELL]; root.add(s); blocks.push(s); own.push(g); } cells.delete(k); }
 
   // ------------------------------------------------------------ papan nama usaha dengan nama aslinya
   if (boards.some(b => b.name)) { // hanya nama asli dari data; toko tanpa nama dibiarkan tanpa papan
@@ -139,7 +139,7 @@ const kulit = () => { const [C, x] = canvas(128, 256, '#c9c4bc'), r = random(63)
 
 /** Pohon rindang dan palem. Tinggi dasarnya 1, jadi skala pohon sama dengan tingginya. */
 export function trees(scene, list, wind, lite, G, { kapur = true } = {}) {
-  const leaf = palm => { const m = new T.MeshStandardMaterial({ map: leaves(palm), alphaTest: .42, side: T.DoubleSide, roughness: .75, envMapIntensity: .9 });
+  const leaf = palm => { const m = new T.MeshStandardMaterial({ map: leaves(palm), alphaTest: .42, side: T.DoubleSide, roughness: .75, envMapIntensity: .9, alphaToCoverage: !lite });
     m.onBeforeCompile = s => { s.uniforms.wind = wind; s.uniforms.tembus = FX.tembus; s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform float tembus;'); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform float wind;').replace('#include <begin_vertex>', '#include <begin_vertex>\nfloat ph = instanceMatrix[3].x * .3 + instanceMatrix[3].z * .2; transformed.x += sin(wind * 1.3 + ph + position.y * 5.) * .012 * position.y; transformed.z += cos(wind * 1.1 + ph + position.x * 6.) * .01 * position.y;');
       // Daun meneruskan cahaya matahari dari belakang.
       s.fragmentShader = s.fragmentShader.replace('#include <lights_fragment_end>', `#include <lights_fragment_end>\n#if NUM_DIR_LIGHTS > 0\n{ float back = pow(clamp(dot(normalize(vViewPosition), -directionalLights[0].direction) * .5 + .5, 0., 1.), 3.); reflectedLight.directDiffuse += diffuseColor.rgb * vec3(1.25, 1.1, .45) * directionalLights[0].color * back * .3 * tembus; }\n#endif`); }; m.customProgramCacheKey = () => 'daun'; return m; };
