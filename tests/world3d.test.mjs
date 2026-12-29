@@ -24,7 +24,7 @@ test('jalan tiap destinasi bisa dilalui motor dan lalu lintas', () => {
   }
 });
 test('tiap destinasi punya bangunan khas dan titik mulai', () => {
-  const src = readFileSync(new URL('src/world3d/landmarks.js', root), 'utf8'), part = src.slice(src.indexOf('const PLACE')).split(/\n  (?='[a-z-]+'\(s\))/).slice(1);
+  const src = readFileSync(new URL('src/world3d/landmarks.js', root), 'utf8'), part = src.slice(src.indexOf('const PLACE')).split(/\n  (?='[a-z-]+'\(s\b)/).slice(1);
   assert.deepEqual(part.map(p => p.match(/^'([a-z-]+)'/)[1]).sort(), [...PLACES3D].sort());
   for (const p of part) assert.match(p, /from: \[-?[\d.]+, -?[\d.]+, \d+/, p.slice(0, 30));
   assert.equal(typeof landmark, 'function');
