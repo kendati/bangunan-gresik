@@ -1,0 +1,11 @@
+// Menghitung pesan Realtime sebenarnya dari satu ruang berisi 6 pemain yang terus bergerak, memakai server tiruan.
+// node tools/hitung_pesan.cjs [menit] [pemain]   (perlu server lokal di port 5173)
+const { chromium } = require('playwright'); (async () => {
+  const menit = +(process.argv[2] || 5), N = +(process.argv[3] || 6), b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }), ruang = require('./ruang_tiruan.cjs')(), P = [];
+  for (let i = 0; i < N; i++) { const x = await b.newContext({ viewport: { width: 320, height: 200 } }); await ruang.pasang(x); const p = await x.newPage(); p.on('pageerror', e => console.log('GALAT', e.message)); await p.goto('http://localhost:5173/index.html#/dunia3d/alun-alun-menganti?beku=1&mutu=0'); await p.waitForFunction(() => document.querySelector('#d3')?.dataset.siap, null, { timeout: 120000 }); P.push(p); }
+  // Dunia dijalankan 20 kali per detik tanpa digambar; semua pemain memegang gas dan berbelok bergantian.
+  await Promise.all(P.map(p => p.evaluate(() => { const A = document.querySelector('#d3').api; let t = performance.now(), n = 0; A.keys.add('f'); setInterval(() => { const k = performance.now(), d = Math.min(.1, (k - t) / 1000); t = k; if (++n % 40 === 0) { A.keys.delete('l'); A.keys.delete('r'); A.keys.add(n % 80 ? 'l' : 'r'); } A.step(d); }, 50); })));
+  await new Promise(r => setTimeout(r, 8000)); const a = { ...ruang.stat }, t0 = Date.now(), besar = ruang.stat.isi.length; await new Promise(r => setTimeout(r, menit * 60000)); const s = (Date.now() - t0) / 1000, m = ruang.stat.masuk - a.masuk, k = ruang.stat.keluar - a.keluar, det = ruang.stat.perDetik.slice(Math.ceil(t0 / 1000), Math.floor(Date.now() / 1000)).map(v => v || 0), isi = ruang.stat.isi.map(q => q[2]);
+  const simpan = await P[0].evaluate(async () => ({ lokal: Object.keys(localStorage), sesi: Object.keys(sessionStorage), basis: (await indexedDB.databases()).map(d => d.name) }));
+  console.log(JSON.stringify({ pemain: await P[0].evaluate(() => document.querySelector('#d3').api.B.orang.size + 1), detik: Math.round(s), masuk: m, keluar: k, total: m + k, perDetik: +((m + k) / s).toFixed(1), puncak: Math.max(...det), byteRata: Math.round(isi.reduce((x, y) => x + y, 0) / isi.length), simpan })); await b.close();
+})();

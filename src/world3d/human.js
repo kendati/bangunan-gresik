@@ -1,5 +1,6 @@
 import * as T from '../../vendor/three3d.min.js';
 import { canvas, texture, random } from './tex.js';
+import { FX } from './gfx.js';
 const { sin, cos, PI, min, max, hypot, abs } = Math, V = T.Vector3, Qt = T.Quaternion, clamp = (v, a = 0, b = 1) => min(b, max(a, v)), smooth = (a, b, v) => { const t = clamp((v - a) / (b - a)); return t * t * (3 - 2 * t); }, near = (a, b, dt, k = 9) => a + (b - a) * (1 - Math.exp(-dt * k));
 /** Skala model terhadap meter; tinggi orangnya sekitar 1,7 m. */
 export const SKALA = .94;
@@ -101,8 +102,10 @@ export async function manusia({ utuh = false } = {}) {
     const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(nor, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(uv, 2)); g.setIndex(idx); return g;
   };
   const RUPA_V = '#include <uv_vertex>\nvMapUv = (vMapUv + vec2(mod(rupa, 2.), floor(rupa / 2.))) * vec2(.5, .25);';
+  /** Saat hujan, baju pengendara tertutup jas hujan yang lebih longgar dan mengilap. */
+  const JAS_V = '\n{ float jb = step(uv.x, .5) * jasHujan; jasV = jb; float lp = sin(position.y * 23. + position.x * 31.) * .004 + sin(position.y * 57. - position.z * 40.) * .002; transformed += normal * jb * (.016 + lp); }', jas = s => { s.uniforms.jasHujan = FX.hujan; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform float jasHujan; varying float jasV, jasR;').replace('#include <begin_vertex>', '#include <begin_vertex>' + JAS_V + '\njasR = rupa;'); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float jasV, jasR;').replace('#include <map_fragment>', '#include <map_fragment>\nif (jasV > .5) { float i = mod(jasR + .5, 5.); vec3 w = i < 1. ? vec3(.02, .06, .22) : i < 2. ? vec3(.55, .05, .04) : i < 3. ? vec3(.62, .38, .02) : i < 4. ? vec3(.03, .2, .09) : vec3(.12, .13, .15); diffuseColor.rgb = w * (.65 + .9 * dot(diffuseColor.rgb, vec3(.33))); }').replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, .3, jasV);'); };
   const kain = () => { const m = new T.MeshStandardMaterial({ map: peta, normalMap: serat, roughness: .82, envMapIntensity: .9 }); own.push(m); return m; };
-  const bahanDuduk = kain(); bahanDuduk.onBeforeCompile = s => { s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float rupa;').replace('#include <uv_vertex>', RUPA_V); }; bahanDuduk.customProgramCacheKey = () => 'warga';
+  const bahanDuduk = kain(); bahanDuduk.onBeforeCompile = s => { s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float rupa;').replace('#include <uv_vertex>', RUPA_V); jas(s); }; bahanDuduk.customProgramCacheKey = () => 'warga';
 
   const rangka = (g = ringan) => new Rangka(salin(g.scene), clips);
   /** Bentuk pengendara motor untuk lalu lintas, dan letak kepalanya untuk helm. */
