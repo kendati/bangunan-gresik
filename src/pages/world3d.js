@@ -1,7 +1,7 @@
 import { $, html, render, icon, modal, on, toast, url } from '../lib/dom.js';
 import { pref } from '../lib/store.js';
 import { photos, enterable } from '../world/spots.js';
-import { has3d, shot3d, worldSwitch } from '../world3d/list.js';
+import { has3d, shot3d, worldSwitch, MUKA3D } from '../world3d/list.js';
 
 const { hypot, sin, cos, min, max, abs, PI, floor } = Math, wrap = a => ((a + PI) % (2 * PI) + 2 * PI) % (2 * PI) - PI, clamp = (v, a, b) => min(b, max(a, v));
 const WALK = 1.7, RUN = 5.2, TOP = 25; // meter per detik; 25 m/detik = 90 km/jam
@@ -42,10 +42,11 @@ export default async function world3d(el, c, [slug], qs) {
     <a class="btn d3-near" id="d3near" hidden></a><div class="load" id="load" role="status"><div><strong>${b.name}</strong><span id="d3load">Mengunduh peta sekitar</span></div></div></div>`);
   const W = $('#d3', el), canvas = $('canvas', W), load = $('#load', W), say = t => { const s = $('#d3load', W); if (s) s.textContent = t; return new Promise(r => setTimeout(r, 30)); }, coarse = matchMedia('(pointer: coarse)').matches, calm = matchMedia('(prefers-reduced-motion: reduce)').matches; W.classList.toggle('touch', coarse);
   const fail = m => render(load, html`<div><strong>Dunia 3D belum bisa ditampilkan</strong><span>${m}</span><a class="btn primary" href="#/">Ke peta</a></div>`);
-  let dead = false, T, X, d, tex, renderer; const left = () => dead || !W.isConnected; // pengunjung bisa pindah halaman saat dunianya masih dimuat
+  let dead = false, T, X, d, tex, muka = null, renderer; const left = () => dead || !W.isConnected; // pengunjung bisa pindah halaman saat dunianya masih dimuat
   try {
     const [t, ...m] = await Promise.all([import('../../vendor/three3d.min.js'), import('../world3d/gfx.js'), import('../world3d/tex.js'), import('../world3d/city.js'), import('../world3d/model.js'), import('../world3d/traffic.js'), import('../world3d/props.js'), import('../world3d/landmarks.js'), import('../world3d/ground.js')]); T = t; X = Object.assign({}, ...m);
     [d, tex] = await Promise.all([fetch(new URL(`../../assets/dunia3d/${slug}.json`, import.meta.url)).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); }), X.tekstur()]);
+    if (MUKA3D.includes(slug)) muka = await X.muka(slug).catch(e => { console.warn('Muka bangunan tidak dimuat', e); return null; }); // tanpa berkas ini rumahnya memakai bentuk biasa
   } catch (e) { console.error(e); if (!dead) fail(/404/.test(e.message) ? 'Lokasi ini belum punya data 3D.' : 'Berkasnya gagal diunduh. Periksa koneksi Anda.'); return () => { dead = true; }; }
   try { renderer = new T.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance', depth: false, stencil: false }); } catch (e) { console.error(e); fail('Perangkat ini tidak mendukung grafis 3D (WebGL 2).'); return () => { dead = true; }; }
   const quit = () => { renderer.dispose(); renderer.forceContextLoss(); };
@@ -64,12 +65,12 @@ export default async function world3d(el, c, [slug], qs) {
   scene.environment = heaven.env; scene.environmentIntensity = .85; scene.add(heaven.dome);
   const sun = new T.DirectionalLight('#ffbd80', 4.1), SH = lite ? 52 : 72; sun.castShadow = true; sun.shadow.mapSize.set(LEVEL[lv].shadow, LEVEL[lv].shadow); Object.assign(sun.shadow.camera, { left: -SH, right: SH, top: SH, bottom: -SH, near: 10, far: 420 }); sun.shadow.bias = -.0004; sun.shadow.normalBias = .06; sun.shadow.radius = 1 / (SH * 2); scene.add(sun, sun.target); if (tahap < 2) { scene.environment = null; scene.add(new T.HemisphereLight('#cfd4da', '#7c746c', 1.5)); sun.castShadow = false; sun.intensity = 1.6; sun.color.set('#fff4e6'); heaven.dome.visible = false; scene.background = new T.Color('#9fa9b4'); film.M.lit.uniforms.haze.value = .0012; }
   await say('Membangun rumah dan jalan'); if (left()) return quit();
-  const G = X.ground(d), net = X.network(d), mark = X.landmark(slug, { T, X, tex, d, net, lite, std: o => new T.MeshStandardMaterial(o) }), town = X.city(d, tex, mir.wet, { lite, skip: mark?.skip, G }); scene.add(town.root); if (mark) scene.add(mark.root);
+  const G = X.ground(d), net = X.network(d), mark = X.landmark(slug, { T, X, tex, d, G, muka, net, lite, std: o => new T.MeshStandardMaterial(o) }), town = X.city(d, tex, mir.wet, { lite, skip: mark?.skip, G }); scene.add(town.root); if (mark) scene.add(mark.root);
   // Jalan mengikuti lebar aslinya, jadi titik mulai digeser ke jalan terdekat bila jatuh di lahan; pohon di titik itu tidak digambar.
   if (d.asli && mark?.from && !qs?.get('di')) { const f = mark.from; if (G.muka(f[0], f[1]) < 9) { let b = 16; for (let x = f[0] - 15; x < f[0] + 15; x += .5) for (let z = f[1] - 15; z < f[1] + 15; z += .5) { const l = hypot(x - f[0], z - f[1]) + (G.muka(x + 1, z) < 9 || G.muka(x - 1, z) < 9 || G.muka(x, z + 1) < 9 || G.muka(x, z - 1) < 9 ? 9 : 0); if (l < b && G.muka(x, z) >= 9 && G.muka(x, z) < 11) { b = l; mark.from = [x, z, f[2]]; } } } }
   const lapang = (x, z) => { const f = mark?.from; if (!d.asli || !f) return true; const a = f[2] * PI / 180, u = (x - f[0]) * sin(a) - (z - f[1]) * cos(a), w = (x - f[0]) * cos(a) + (z - f[1]) * sin(a); return u < -11 || u > 9 || abs(w) > 4.5; };
   await say('Menanam pohon dan tiang listrik'); if (left()) return quit();
-  const woods = X.trees(scene, d.pohon.filter(([x, z]) => !mark?.bare?.(x / 10, z / 10)).concat(mark?.trees || []).filter(([x, z]) => lapang(x / 10, z / 10)), wind, lite, G), tumbuh = X.plants(scene, G, wind, lite), street = X.props(scene, d, net, town, { lite, wind, block: mark?.bare, G });
+  const woods = X.trees(scene, d.pohon.filter(([x, z]) => !mark?.bare?.(x / 10, z / 10)).concat(mark?.trees || []).filter(([x, z]) => lapang(x / 10, z / 10)), wind, lite, G, { kapur: !mark?.asliPohon }), tumbuh = X.plants(scene, G, wind, lite), street = X.props(scene, d, net, town, { lite, wind, block: mark?.bare, G });
   await say('Memanaskan mesin'); if (left()) return quit();
   const paint = X.paints(), jam = X.traffic(scene, net, paint, { count: lite ? 30 : 64, lite, R: lite ? 170 : 230, G }), fog = X.dust(scene), wall = walls(town.solid.concat(mark?.solid || [])), snd = sound(), asap = (x, y, z, ...o) => fog.puff(x, y + G.h(x, z), z, ...o);
 
@@ -143,9 +144,9 @@ export default async function world3d(el, c, [slug], qs) {
   const texel = SH * 2 / sun.shadow.mapSize.x, L3 = new T.Vector3(), R3 = new T.Vector3(), U3 = new T.Vector3(), v3 = new T.Vector3(); L3.copy(X.SUN); R3.crossVectors(new T.Vector3(0, 1, 0), L3).normalize(); U3.crossVectors(L3, R3);
   function shade() { const fx = sin(C.look), fz = -cos(C.look), x = P.x + fx * SH * .55, z = P.z + fz * SH * .55; v3.set(x, P.y, z); const a = v3.dot(R3), e = v3.dot(U3); v3.addScaledVector(R3, Math.round(a / texel) * texel - a).addScaledVector(U3, Math.round(e / texel) * texel - e); sun.target.position.copy(v3); sun.position.copy(v3).addScaledVector(L3, 200); }
   const hide = [town.flat, fog.mesh, ...(mark?.hide || [])];
-  const still = !!qs?.get('beku'); let tick = 0;
+  const still = !!qs?.get('beku'); let tick = 0, polos = false;
   function draw(dt) {
-    const fx = sin(C.look), fz = -cos(C.look), [bx, bz, bd] = foot ? [foot0.x, foot0.z, foot0.dir] : [P.x, P.z, P.dir]; const by = G.h(bx, bz), [gx, gz] = G.slope(bx, bz); bike.position.set(bx, by + .02 + P.guncang, bz); bike.rotation.set(Math.atan(gx * sin(bd) - gz * cos(bd)), -bd, 0, 'YXZ'); lean.rotation.set(foot ? 0 : P.pitch, 0, foot ? .16 : -P.lean); if (foot) { man.position.set(P.x, P.y + .03, P.z); man.rotation.y = -P.dir; } bike.visible = foot || C.mode !== 1;
+    const fx = sin(C.look), fz = -cos(C.look), [bx, bz, bd] = foot ? [foot0.x, foot0.z, foot0.dir] : [P.x, P.z, P.dir]; const by = G.h(bx, bz), [gx, gz] = G.slope(bx, bz); bike.position.set(bx, by + .02 + P.guncang, bz); bike.rotation.set(Math.atan(gx * sin(bd) - gz * cos(bd)), -bd, 0, 'YXZ'); lean.rotation.set(foot ? 0 : P.pitch, 0, foot ? .16 : -P.lean); if (foot) { man.position.set(P.x, P.y + .03, P.z); man.rotation.y = -P.dir; } bike.visible = !polos && (foot || C.mode !== 1);
     wind.value = time; mir.U.wetT.value = time * .6; town.cull(P.x, P.z, LEVEL[lv].far); woods.forEach(w => w.update(P.x, P.z, C.look)); tumbuh?.update(P.x, P.z, C.look); street.step(dt, P, C.look); jam.draw(cam.position, fx, fz); fog.step(dt); mark?.step?.(time, P); renderer.info.reset();
     // Uap tipis naik dari jalan basah, dan cipratan di belakang kendaraan lain yang melaju.
     if (time > steam) { steam = time + .16; const a = C.look + (Math.random() - .5) * 1.1, l = 9 + Math.random() * 26, x = P.x + sin(a) * l, z = P.z - cos(a) * l, n = net.nearest(x, z, false); if (n && n.d < n.e.w / 2 + .5) asap(x, .15, z, [.14, .22 + Math.random() * .2, .06], 3.6, 1.7 + Math.random() * 1.4, .05); const o = jam.cars[Math.random() * jam.cars.length | 0]; if (o && !o.off && o.v > 4 && hypot(o.x - P.x, o.z - P.z) < 45) for (const g of [-1, 1]) { const ox = sin(o.yaw), oz = -cos(o.yaw), h = o.len * .36, w = o.wid * .4; asap(o.x - ox * h - oz * w * g, .14, o.z - oz * h + ox * w * g, [-ox * o.v * .15, .5, -oz * o.v * .15], .9, .8 + o.v * .04, .13); } }
@@ -159,7 +160,9 @@ export default async function world3d(el, c, [slug], qs) {
     // Mutu otomatis: turun bila tersendat beberapa detik, lalu berhenti di sana.
     if (auto && raw < 400 && time > 3) { const batas = cut < 3 ? 19.5 : scale > .8 ? 23 : 29; slow += raw > batas ? raw : -raw * .6; slow = max(0, slow); if (slow > 1200) { slow = 0; if (cut < 3) cut++; else if (scale > .8) scale -= .12; else if (lv > 0) { lv--; scale = 1; } else if (scale > .5) scale -= .1; size(); } }
   }
-  W.api = { G, size, scene, sun, mir, film, cam, P, C, net, jam, step, draw, hud, renderer, d, town, LEVEL, get lv() { return lv; }, get scale() { return scale; }, get cut() { return cut; }, set auto(v) { auto = v; }, get auto() { return auto; }, L_, stat: () => ({ ...renderer.info.render, nyelip, bar }) };
+  /** Gambar dari kamera bebas (untuk membandingkan dengan foto 360): posisi, tinggi di atas tanah, arah, dongak, sudut pandang. */
+  const sudut = (x, h, z, yaw, pitch, fov) => { const L = P.x, M = P.z; P.x = x; P.z = z; P.y = G.h(x, z); C.look = yaw; bike.visible = man.visible = false; const e = P.y + h; cam.fov = fov; cam.position.set(x, e, z); cam.lookAt(x + sin(yaw) * cos(pitch), e + sin(pitch), z - cos(yaw) * cos(pitch)); cam.updateProjectionMatrix(); cam.updateMatrixWorld(); polos = true; draw(.016); draw(.016); polos = false; P.x = L; P.z = M; };
+  W.api = { sudut, G, size, scene, sun, mir, film, cam, P, C, net, jam, step, draw, hud, renderer, d, town, LEVEL, get lv() { return lv; }, get scale() { return scale; }, get cut() { return cut; }, set auto(v) { auto = v; }, get auto() { return auto; }, L_, stat: () => ({ ...renderer.info.render, nyelip, bar }) };
   await say('Mengecat langit'); if (left()) return stop(); look(.1); for (let i = 0; i < 30; i++) jam.step(.05, P); try { draw(.016); } catch (e) { console.error(e); fail('Grafis 3D gagal dijalankan di perangkat ini.'); return stop; }
   load.classList.add('done'); setTimeout(() => load.remove(), 400); canvas.focus({ preventScroll: true }); prev = performance.now(); if (!qs?.get('beku')) raf = requestAnimationFrame(frame); else W.dataset.siap = 1; if (!pref('dunia3d-bantuan') && !qs?.get('beku')) { pref('dunia3d-bantuan', true); help(); }
   function stop() {
