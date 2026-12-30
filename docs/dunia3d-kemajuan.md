@@ -62,7 +62,7 @@ Ketinggian tanah: Copernicus GLO-30 (30 m, dihaluskan), data bebas pakai dengan 
 ### Langkah Supabase yang perlu disetujui (belum dijalankan)
 
 1. Saluran privat: matikan "Allow public access" di Realtime Settings, buat kebijakan RLS pada `realtime.messages` yang hanya mengizinkan topik berawalan `d3:` untuk `broadcast` dan `presence`, lalu tambah `private: true` di `online.js`. Kebijakan ini membatasi nama topik. Peniruan pengenal baru benar-benar tertutup bila tiap pemain memakai login anonim.
-2. Batas laju di server: turunkan "Max events per second" di Realtime Settings, supaya satu ruang yang disalahgunakan tidak menghabiskan kuota.
+2. Batas laju di server: disetujui pengguna 2026-12-31, tetapi **tidak bisa dipasang di paket Free**. Di Realtime Settings, "Max events per second" hanya bisa diubah mulai paket Pro. Tidak ada pengaturan yang diubah; yang berlaku batas bawaan 100 pesan per detik.
 3. Sakelar di dashboard admin: butuh satu baris pengaturan baru di database, menggantikan `assets/pengelola.json`.
 
 ## Tahap 10. Pengujian
